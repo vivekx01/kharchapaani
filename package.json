@@ -1,0 +1,54 @@
+{
+  "name": "kharchapaani",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A private, offline expense tracker for India, with UPI, EMIs, splits and automatic bank SMS capture.",
+  "license": "MIT",
+  "author": "Vivek Shukla",
+  "type": "module",
+  "homepage": "https://github.com/vivekx01/kharchapaani",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vivekx01/kharchapaani.git"
+  },
+  "bugs": "https://github.com/vivekx01/kharchapaani/issues",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm test",
+    "android:sync": "npm run build && cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/share": "^9.0.3",
+    "@fontsource-variable/bricolage-grotesque": "^6.0.1",
+    "@fontsource-variable/inter": "^6.0.1",
+    "@fontsource-variable/jetbrains-mono": "^6.0.1",
+    "@fontsource-variable/plus-jakarta-sans": "^6.0.1",
+    "@fontsource-variable/space-grotesk": "^6.0.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "jsdom": "^31.3.0",
+    "prettier": "^3.10.3",
+    "typescript": "6.0",
+    "typescript-eslint": "^8.77.0",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

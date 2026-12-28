@@ -1,0 +1,5 @@
+android/
+dist/
+docs/screenshots/
+package-lock.json
+src/ui/styles/

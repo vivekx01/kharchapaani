@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+# Signing keys must never be committed.
+*.jks
+*.keystore
+*.p12
