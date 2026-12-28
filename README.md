@@ -16,8 +16,14 @@
   <img src="docs/screenshots/tactile.png" width="24%" alt="Home screen in the orange Tactile theme" />
 </p>
 
+> [!IMPORTANT]
+> **Is Android blocking the app?** This is common for apps outside the Play Store that ask for SMS. The guide has the steps for both cases:
+>
+> - [**Play Protect blocks the install →**](docs/install.md#1-play-protect-blocks-the-install)
+> - [**SMS access is denied →**](docs/install.md#2-sms-access-is-denied)
+
 > [!WARNING]
-> **Early release.** Tested on an Android emulator, but not yet widely on real phones. Export a backup regularly.
+> **Early release.** Tested mainly on an Android emulator, with little use on real phones so far. Export a backup regularly.
 
 ## Features
 
@@ -40,18 +46,9 @@ You need Android 8.0 or newer.
 
 1. Download the `.apk` from [Releases](https://github.com/vivekx01/kharchapaani/releases).
 2. Open it and allow your browser or file manager to install apps when asked.
+3. Optional: turn on **Settings → Bank SMS → Add transactions automatically**.
 
-The app works fully without SMS access. If you want automatic capture, turn it on in **Settings → Bank SMS**.
-
-<details>
-<summary><strong>SMS access is blocked, or Play Protect stops the install</strong></summary>
-
-Android is careful with apps from outside the Play Store that ask for SMS.
-
-- **"Restricted setting":** open Android Settings → Apps → KharchaPaani → ⋮ → **Allow restricted settings**, then turn capture on again.
-- **Play Protect blocks the install:** install from a computer with [adb](https://developer.android.com/tools/adb): `adb install KharchaPaani-x.y.z.apk`. You do not need to turn Play Protect off.
-
-</details>
+The [**install guide**](docs/install.md) covers each step and what to do if Android blocks one. The app also works without SMS access.
 
 <details>
 <summary><strong>Verify a download</strong></summary>
@@ -98,4 +95,4 @@ Bug reports, SMS formats and pull requests are welcome. Start with [CONTRIBUTING
 
 ## License
 
-[MIT](LICENSE) © Vivek Shukla. Not affiliated with any bank. Bank names belong to their owners.
+[MIT](LICENSE) © Vivek Shukla. Bundled fonts and libraries keep their [own licences](public/licenses.txt). Not affiliated with any bank. Bank names belong to their owners.
