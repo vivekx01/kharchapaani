@@ -1,0 +1,31 @@
+name: Bug report
+description: Something is broken or shows the wrong figure
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: '**This page is public.** Please hide names, balances and account numbers in text and screenshots.'
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Include what you expected instead.
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Open Bank Accounts\n2. Tap ..."
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: Shown at the bottom of Settings.
+    validations: { required: true }
+  - type: input
+    id: device
+    attributes:
+      label: Phone and Android version
+      placeholder: Pixel 8, Android 16
+    validations: { required: true }

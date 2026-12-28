@@ -1,0 +1,40 @@
+name: Bank SMS not recognised
+description: A bank message was missed, or read incorrectly
+labels: [sms-format]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This page is public. Do not paste a real message as it is.**
+        Keep the wording and punctuation exactly the same, but replace:
+        - names and shops → `RAVI STORES`
+        - account and card digits → `XX1234`
+        - amounts and balances → any made-up numbers
+        - reference numbers → `100000000001`
+        - links and phone numbers → remove them
+  - type: input
+    id: bank
+    attributes: { label: Bank or card issuer }
+    validations: { required: true }
+  - type: input
+    id: sender
+    attributes:
+      label: Sender name
+      placeholder: VM-HDFCBK
+  - type: textarea
+    id: message
+    attributes: { label: Message, with details replaced }
+    validations: { required: true }
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should have been recorded?
+      placeholder: An expense of ₹250 at Ravi Stores from account 1234
+    validations: { required: true }
+  - type: checkboxes
+    id: redacted
+    attributes:
+      label: Privacy
+      options:
+        - label: I have replaced all personal details in this message
+          required: true

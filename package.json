@@ -13,7 +13,7 @@
   },
   "bugs": "https://github.com/vivekx01/kharchapaani/issues",
   "engines": {
-    "node": ">=22"
+    "node": ">=24"
   },
   "scripts": {
     "dev": "vite",
