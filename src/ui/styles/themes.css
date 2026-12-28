@@ -4,6 +4,7 @@
    out because it makes long lists stutter on low-cost phones.
    ========================================================================== */
 :root {
+  color-scheme: dark;
   --bg-canvas: #000000;
   --bg-shell-glow:
     radial-gradient(ellipse 65% 32% at 50% 18%, rgba(74, 222, 128, 0.08) 0%, transparent 72%),
