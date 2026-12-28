@@ -17,9 +17,26 @@ if gh secret list --repo "$repo" | grep -q '^KEYSTORE_BASE64'; then
   exit 1
 fi
 
-read -rsp "Choose a signing password (12 or more characters): " KEY_PASSWORD; echo
+# Asks in the terminal, or in a macOS dialog when there is no terminal.
+ask() {
+  if [[ -t 0 ]]; then
+    local answer
+    read -rsp "$1: " answer
+    echo >&2
+    printf '%s' "$answer"
+  else
+    osascript - "$1" <<'APPLESCRIPT'
+on run argv
+  set reply to display dialog (item 1 of argv) default answer "" with title "KharchaPaani signing key" with hidden answer
+  return text returned of reply
+end run
+APPLESCRIPT
+  fi
+}
+
+KEY_PASSWORD="$(ask "Choose a signing password (12 or more characters). Save it in your password manager")"
 [[ ${#KEY_PASSWORD} -ge 12 ]] || { echo "Too short. Nothing was created."; exit 1; }
-read -rsp "Type it again: " again; echo
+again="$(ask "Type the same password again")"
 [[ "$KEY_PASSWORD" == "$again" ]] || { echo "Those do not match. Nothing was created."; exit 1; }
 export KEY_PASSWORD
 
