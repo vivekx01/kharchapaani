@@ -63,11 +63,22 @@ async function connect() {
 }
 
 mkdirSync('e2e-output', { recursive: true });
-const shot = (name) =>
-  writeFileSync(
-    `e2e-output/${name}.png`,
-    execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 26 }),
-  );
+const capture = () => execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 26 });
+
+/** Saves the screen once it stops changing. Emulators without a GPU draw slowly. */
+async function shot(name) {
+  await sleep(2500);
+  let last = capture();
+  for (let i = 0; i < 20; i++) {
+    await sleep(1000);
+    const next = capture();
+    const steady = next.equals(last);
+    last = next;
+    if (steady) break;
+    if (i === 19) console.warn(`${name}: still changing when captured`);
+  }
+  writeFileSync(`e2e-output/${name}.png`, last);
+}
 const balance = `document.querySelector('.hero-amount-display .odo-wrap')?.getAttribute('aria-label')`;
 const expectBalance = (web, value) =>
   until(`balance ${value}`, async () => (await web.run(balance)) === value);
@@ -78,7 +89,7 @@ adb('install', '-r', process.argv[2]);
 launch();
 let web = await connect();
 await sleep(1500);
-shot('1-onboarding');
+await shot('1-onboarding');
 
 await web.run(`(() => {
   const f = document.querySelector('[data-submit=onboard]');
@@ -107,7 +118,7 @@ sms('Rs 250.00 debited from A/c XX4821 to RAVI STORES. Ref 100000000001.');
 await sleep(4000);
 await expectBalance(web, '₹10,250');
 step('OTPs and repeats are ignored');
-shot('2-home');
+await shot('2-home');
 
 web.close();
 adb('shell', 'input', 'keyevent', 'HOME');
@@ -133,7 +144,7 @@ web = await connect();
 await expectBalance(web, '₹10,150');
 await web.run(`document.querySelector('[data-act=add]').click()`);
 await sleep(2500);
-shot('3-add-with-keyboard');
+await shot('3-add-with-keyboard');
 adb('shell', 'input', 'keyevent', 'BACK');
 await sleep(800);
 adb('shell', 'input', 'keyevent', 'BACK');
@@ -149,19 +160,19 @@ await web.run(`document.querySelector('[data-act=demo]').click()`);
 await expectBalance(web, '₹2,01,270');
 step('sample data loads');
 await sleep(1500);
-shot('home');
+await shot('home');
 for (const page of ['expenses', 'banks', 'emis']) {
   await web.run(`document.querySelector('[data-page=${page}]').click()`);
   await sleep(1200);
-  shot(page);
+  await shot(page);
 }
 await web.run(`document.querySelector('[data-page=home]').click()`);
 await web.run(`document.querySelector('[data-act=settings]').click()`);
 await web.run(`document.querySelector('[data-theme-id=tactile]').click()`);
 await sleep(1000);
-shot('settings');
+await shot('settings');
 await web.run(`document.querySelector('[data-act=close-sheet]').click()`);
 await sleep(1000);
-shot('tactile');
+await shot('tactile');
 web.close();
 console.log('All emulator checks passed');
