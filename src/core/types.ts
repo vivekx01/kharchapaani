@@ -6,6 +6,10 @@ export const LEDS = ['orange', 'amber', 'mint', 'cyan'] as const;
 export type Led = (typeof LEDS)[number];
 export const VIBES = ['hinglish', 'marathi', 'bambaiyya', 'desi', 'clean'] as const;
 export type Vibe = (typeof VIBES)[number];
+export const MOODS = ['worth', 'regret', 'essential'] as const;
+export type Mood = (typeof MOODS)[number];
+export const SOUND_LEVELS = ['soft', 'crisp', 'loud'] as const;
+export type SoundLevel = (typeof SOUND_LEVELS)[number];
 
 /** Calendar date in local time, formatted YYYY-MM-DD. */
 export type ISODate = string;
@@ -66,16 +70,42 @@ export interface Transaction {
   billId?: string;
   /** For money lent, borrowed or repaid: the loan it belongs to. */
   loanId?: string;
+  /** How the user feels about an expense. */
+  mood?: Mood;
 }
 
-/** A bill that comes every month. It is paid once a linked transaction exists. */
+/** A bill, monthly unless `once` is set. It is paid when a linked transaction exists. */
 export interface Bill {
   id: string;
   name: string;
   amount: number;
   dueDay: number;
+  /** The first due date. Bills made before 0.3.0 do not have one. */
+  startsOn?: ISODate;
+  /** Due only on `startsOn`. */
+  once?: boolean;
   accountId: string;
   createdAt: number;
+}
+
+/** Something the user wants to buy but is sleeping on. */
+export interface Impulse {
+  id: string;
+  name: string;
+  amount: number;
+  createdAt: number;
+}
+
+export interface Game {
+  xp: number;
+  /** The last day whose quests are still open. Empty before the first one. */
+  day: ISODate;
+  /** The last day a goal quest was completed. */
+  goalDay: ISODate;
+  /** Spending days that do not break the streak, and when each was forgiven. */
+  freezes: { day: ISODate; usedOn: ISODate }[];
+  /** Start of the cycle whose payday suggestion was answered. */
+  salaryCycle: ISODate;
 }
 
 /** Udhaar outside a split. `lena` is owed to you, `dena` is owed by you. */
@@ -150,6 +180,7 @@ export interface Profile {
   /** Ask GitHub once a day whether a newer version exists. */
   checkUpdates: boolean;
   soundEnabled: boolean;
+  soundLevel: SoundLevel;
   salaryCycleDay: number;
   monthlyBudget: number;
 }
@@ -164,6 +195,8 @@ export interface AppState {
   bills: Bill[];
   loans: Loan[];
   goals: Goal[];
+  impulses: Impulse[];
+  game: Game;
   sip: Sip;
   review: ReviewItem[];
   /** Fingerprints of imported messages and rows, so nothing is added twice. */

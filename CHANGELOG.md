@@ -4,6 +4,45 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-28
+
+Levels, a weekly Wrapped to share, and help with impulse buys.
+
+**Updating:** in 0.2.0, tap **Settings → Check now**, or wait for the banner on the home screen. Coming from 0.1.0? Download `KharchaPaani-0.3.0.apk` and install it over your current version. Do not uninstall first, because that deletes your data. New here? See the [install guide](https://github.com/vivekx01/kharchapaani/blob/main/docs/install.md).
+
+> **Early release.** Tested mainly on an Android emulator, with little use on real phones so far. Export a backup before updating.
+
+### Added
+
+- **Levels:** earn XP for logging entries, paying bills and EMIs, settling udhaar and saving, through 100 levels. If you are updating, you start with XP for what you already logged.
+- **Wrapped:** a card with your last seven days, to save or share as a picture.
+- **Daily quests:** No-Swiggy Day, Zero Udhaar Week and Gullak Drop.
+- **24h Impulse Shield:** hold something you want to buy for a day. Skip it, and its price goes to your first goal, up to what is safe to spend.
+- **Moods:** tag an expense as worth it, regret or essential, and see what you regretted this cycle.
+- **Nudge:** send a reminder in your slang pack to someone who owes you, through any app on your phone.
+- **Streak freeze:** once a month, keep your no-spend streak after a day you spent.
+- A suggestion to save ₹2,000 first in the days after payday, if you have a goal.
+- One-time bills, and a calendar to choose a bill's due date.
+- Undo for this month's EMI payment, your own payment methods for EMIs, and a trophy shelf for finished ones.
+- Soft, Crisp and Loud sound levels in the Tactile theme.
+
+### Changed
+
+- Banks & Cards has a new layout.
+- The EMI chart starts with what is left to pay this month, instead of next month.
+- The SIP estimator has quick amounts, and shows what you invest and the estimated gain separately.
+- The Tactile theme uses your LED colour where some green was left.
+
+### Fixed
+
+- A new monthly bill is no longer shown as overdue when its first due date is next month.
+
+### Known issues
+
+- Android showed "isn't responding" once during emulator testing of 0.1.0, and the app then recovered. The cause is not confirmed. If you see it, please report your phone model and what you were doing.
+- Backups made with 0.3.0 cannot be restored in older versions.
+- SMS capture recognises common bank formats, but not every bank or wording.
+
 ## [0.2.0] - 2026-12-28
 
 A new look, and planning tools for bills, udhaar and savings.
@@ -67,6 +106,7 @@ First public release.
 - Android showed "isn't responding" once during emulator testing, and the app then recovered. The cause is not confirmed. If you see it, please report your phone model and what you were doing.
 - SMS capture recognises common bank formats, but not every bank or wording.
 
-[Unreleased]: https://github.com/vivekx01/kharchapaani/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/vivekx01/kharchapaani/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/vivekx01/kharchapaani/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/vivekx01/kharchapaani/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/vivekx01/kharchapaani/releases/tag/v0.1.0

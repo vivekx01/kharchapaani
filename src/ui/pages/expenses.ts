@@ -36,7 +36,7 @@ export function renderList(): Html {
   });
   if (!found.length)
     return html`<div class="empty-state">${app.state.transactions.length ? 'No matching entries.' : 'Nothing here yet. Try "Swiggy 340" above.'}</div>`;
-  return html`${found.slice(0, app.shown).map(transactionRow)}
+  return html`${found.slice(0, app.shown).map((t) => transactionRow(t, true))}
     ${found.length > app.shown && html`<button class="btn btn-ghost" data-act="more">Show more (${found.length - app.shown} left)</button>`}`;
 }
 
@@ -53,16 +53,16 @@ function renderBills(): Html {
           ? [...m.bills]
               .sort((a, b) => Number(a.paid) - Number(b.paid) || a.due.localeCompare(b.due))
               .map(
-                ({ bill, paid, due, overdue }) => html`
+                ({ bill, paid, due, overdue, later }) => html`
             <div class="tx-card">
               <span class="tx-icon-box" aria-hidden="true">🧾</span>
               <div class="tx-info" data-act="edit-bill" data-id="${bill.id}" role="button" tabindex="0">
-                <div class="tx-title">${bill.name}</div>
-                <div class="tx-sub"><span class="status-pill ${paid ? 'st-paid' : overdue ? 'st-late' : 'st-pend'}">${paid ? 'Paid ✓' : overdue ? `Was due ${formatShortDate(due, today())}` : `Due ${formatShortDate(due, today())}`}</span></div>
+                <div class="tx-title-row"><span class="tx-title">${bill.name}</span>${bill.once && html`<span class="micro-badge b-split">One-time</span>`}</div>
+                <div class="tx-sub"><span class="status-pill ${paid ? 'st-paid' : overdue ? 'st-late' : later ? 'st-up' : 'st-pend'}">${paid ? 'Paid ✓' : overdue ? `Was due ${formatShortDate(due, today())}` : `Due ${formatShortDate(due, today())}`}</span></div>
               </div>
               <div class="tx-side">
                 <div class="tx-amount ${paid ? 'transfer' : 'expense'} tabular">${formatINR(bill.amount)}</div>
-                ${!paid && html`<button class="btn btn-primary btn-xs" data-act="pay-bill" data-id="${bill.id}">Mark paid</button>`}
+                ${!paid && (!later || bill.once) && html`<button class="btn btn-primary btn-xs" data-act="pay-bill" data-id="${bill.id}">Mark paid</button>`}
               </div>
             </div>`,
               )
@@ -92,7 +92,10 @@ function renderUdhaar(): Html {
           </div>
           <div class="tx-side">
             <div class="tx-amount income tabular">${formatINR(t.split!.recoverable, { paise: true })}</div>
-            <button class="btn btn-primary btn-xs" data-act="settle" data-id="${t.id}">Settle</button>
+            <div class="row-start">
+              <button class="btn btn-ghost btn-xs" data-act="nudge" data-id="${t.id}">💬 Nudge</button>
+              <button class="btn btn-primary btn-xs" data-act="settle" data-id="${t.id}">Settle</button>
+            </div>
           </div>
         </div>`,
       )}
@@ -106,7 +109,10 @@ function renderUdhaar(): Html {
           </div>
           <div class="tx-side">
             <div class="tx-amount ${l.direction === 'lena' ? 'income' : 'expense'} tabular">${formatINR(l.amount, { paise: true })}</div>
-            <button class="btn btn-primary btn-xs" data-act="settle-loan" data-id="${l.id}">Settle</button>
+            <div class="row-start">
+              ${l.direction === 'lena' && html`<button class="btn btn-ghost btn-xs" data-act="nudge" data-id="${l.id}">💬 Nudge</button>`}
+              <button class="btn btn-primary btn-xs" data-act="settle-loan" data-id="${l.id}">Settle</button>
+            </div>
           </div>
         </div>`,
       )}
@@ -132,6 +138,7 @@ export function renderExpenses(): Html {
 
 function renderTransactions(): Html {
   const { state } = app;
+  const { regretted } = computeMetrics(state, today());
   return html`
     <section class="card pad gap-b">
       <form class="row" data-submit="quick-add">
@@ -179,5 +186,6 @@ function renderTransactions(): Html {
     <div class="pills-scroll">
       ${TYPES.map(([id, label]) => html`<button class="cat-pill ${app.type === id ? 'active' : ''}" data-act="type" data-value="${id}" aria-pressed="${String(app.type === id)}">${label}</button>`)}
     </div>
+    ${regretted > 0 && html`<div class="card pad row gap-b regret-card"><span class="label">😭 Regret spend this cycle</span><strong class="tabular">${formatINR(regretted)}</strong></div>`}
     <section class="card tx-list-container" id="tx-list">${renderList()}</section>`;
 }

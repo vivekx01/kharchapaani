@@ -29,9 +29,8 @@ const hinglish = {
   emisSub: 'Mahine ka bojh & freedom date',
   gullakTitle: 'Gullak Vault',
   gullakSub: 'Bachat, goals & Desi Nuske',
-  rankHigh: 'Bachat Boss 🏆',
-  rankMid: 'Track Pe Hai 👍',
-  rankLow: 'Sambhal Jaa Bro ⚠️',
+  nudge: 'Bhai {name}, {amt} yaad hai na? GPay/PhonePe maar de jab free ho!',
+  sipCustom: 'Apna Amount',
 };
 export type Phrase = keyof typeof hinglish;
 
@@ -65,9 +64,8 @@ const PACKS: Record<Vibe, Record<Phrase, string>> = {
     emisSub: 'Mahinyacha hapta ani shevat',
     gullakTitle: 'Bachat Dabba',
     gullakSub: 'Paise joda ani mast raha',
-    rankHigh: 'Bachat Samrat 🏆',
-    rankMid: 'Mast Chalu Aahe 👍',
-    rankLow: 'Thoda Japun Bhava ⚠️',
+    nudge: 'Bhava {name}, {amt} visru nakos! Free zalyavar GPay kar.',
+    sipCustom: 'Manacha Aakda',
   },
   bambaiyya: {
     pill: '🌊 Bambaiyya',
@@ -97,9 +95,8 @@ const PACKS: Record<Vibe, Record<Phrase, string>> = {
     emisSub: 'Kab chhutega yeh jhanjhat?',
     gullakTitle: 'Bachat Dabba',
     gullakSub: 'Rokda jodo & mast life jiyo',
-    rankHigh: 'Sheth Manoos 👑',
-    rankMid: 'Bindaas Bachat ✨',
-    rankLow: 'Kharcha Kam Kar Bhidu 😬',
+    nudge: 'Ae bhidu {name}, {amt} nikaal na! Chai-paani ka hisaab baaki hai.',
+    sipCustom: 'Apna Fig',
   },
   desi: {
     pill: '🌶️ Full Desi',
@@ -129,9 +126,8 @@ const PACKS: Record<Vibe, Record<Phrase, string>> = {
     emisSub: 'Azadi kab milegi re baba?',
     gullakTitle: '25 Din Gullak',
     gullakSub: 'Money follows brotha, save it!',
-    rankHigh: 'Money Follows Brotha 😎',
-    rankMid: '25 Din Double Club 📈',
-    rankLow: 'Moye Moye Alert 🚨',
+    nudge: 'Bhai {name}, {amt} de de warna "Ghar jayenga isme tera"! 😂 UPI kar jaldi.',
+    sipCustom: 'Jitna Mann Kare',
   },
   clean: {
     pill: '✨ Clean Pro',
@@ -161,9 +157,8 @@ const PACKS: Record<Vibe, Record<Phrase, string>> = {
     emisSub: 'Repayment schedule & progress',
     gullakTitle: 'Gullak Savings',
     gullakSub: 'Goals, savings rate & SIP planner',
-    rankHigh: 'Strong Saver',
-    rankMid: 'Balanced',
-    rankLow: 'Needs Focus',
+    nudge: 'Hi {name}, a friendly reminder that {amt} is pending.',
+    sipCustom: 'Custom',
   },
 };
 
@@ -171,3 +166,7 @@ const PACKS: Record<Vibe, Record<Phrase, string>> = {
 export const say = (phrase: Phrase, vibe: Vibe = app.state.profile.vibe): string => PACKS[vibe][phrase];
 
 export const nextVibe = (vibe: Vibe): Vibe => VIBES[(VIBES.indexOf(vibe) + 1) % VIBES.length]!;
+
+/** A reminder to send to someone who owes money. */
+export const nudge = (name: string, amount: string): string =>
+  say('nudge').replace(/{(name|amt)}/g, (_, key) => (key === 'name' ? name : amount));

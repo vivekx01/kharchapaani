@@ -2,13 +2,17 @@ import { isValidISO, toISO } from './dates';
 import { emptyState, openToReach } from './demo';
 import {
   LEDS,
+  MOODS,
+  SOUND_LEVELS,
   VIBES,
   type Account,
   type AccountType,
   type AppState,
   type Bill,
   type Emi,
+  type Game,
   type Goal,
+  type Impulse,
   type Loan,
   type ReviewItem,
   type Transaction,
@@ -16,7 +20,7 @@ import {
   type TxType,
 } from './types';
 
-export const BACKUP_VERSION = 2;
+export const BACKUP_VERSION = 3;
 
 type Raw = Record<string, unknown>;
 const isObject = (v: unknown): v is Raw => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -74,6 +78,7 @@ function readTransaction(t: Raw): Transaction | null {
         person: str(t.split.person, 'Friends'),
       }
     : undefined;
+  const mood = MOODS.find((m) => m === t.mood);
   const optional = (key: 'toAccountId' | 'ref' | 'linkedTxId' | 'emiId' | 'billId' | 'loanId') =>
     str(t[key]) ? { [key]: str(t[key]) } : {};
   return {
@@ -96,6 +101,7 @@ function readTransaction(t: Raw): Transaction | null {
     ...optional('emiId'),
     ...optional('billId'),
     ...optional('loanId'),
+    ...(mood && { mood }),
   };
 }
 
@@ -128,6 +134,7 @@ const readBill = (b: Raw): Bill => ({
   name: str(b.name, 'Bill') || 'Bill',
   amount: Math.max(0, num(b.amount)),
   dueDay: day(b.dueDay, 10),
+  ...(isValidISO(str(b.startsOn)) && { startsOn: str(b.startsOn), ...(b.once === true && { once: true }) }),
   accountId: str(b.accountId),
   createdAt: num(b.createdAt),
 });
@@ -149,6 +156,28 @@ const readGoal = (g: Raw): Goal => ({
   saved: Math.max(0, num(g.saved)),
   createdAt: num(g.createdAt),
 });
+
+const readImpulse = (i: Raw): Impulse => ({
+  id: str(i.id),
+  name: str(i.name, 'Something') || 'Something',
+  amount: Math.max(0, num(i.amount)),
+  createdAt: num(i.createdAt),
+});
+
+/** People coming from an older version start with credit for what they already logged. */
+function readGame(raw: unknown, logged: number): Game {
+  const g = isObject(raw) ? raw : {};
+  const date = (v: unknown) => (isValidISO(str(v)) ? str(v) : '');
+  return {
+    xp: Math.max(0, Math.trunc(num(g.xp, logged * 10))),
+    day: date(g.day),
+    goalDay: date(g.goalDay),
+    freezes: list(g.freezes)
+      .map((f) => ({ day: date(f.day), usedOn: date(f.usedOn) }))
+      .filter((f) => f.day && f.usedOn),
+    salaryCycle: date(g.salaryCycle),
+  };
+}
 
 const clamp = (v: unknown, fallback: number, min: number, max: number) =>
   Math.min(max, Math.max(min, num(v, fallback)));
@@ -173,6 +202,7 @@ export function readState(raw: Raw): AppState {
       tourSeen: p.tourSeen === true,
       checkUpdates: p.checkUpdates !== false,
       soundEnabled: p.soundEnabled !== false,
+      soundLevel: SOUND_LEVELS.find((l) => l === p.soundLevel) ?? base.profile.soundLevel,
       salaryCycleDay: day(p.salaryCycleDay, 1),
       monthlyBudget: Math.max(0, num(p.monthlyBudget, base.profile.monthlyBudget)),
     },
@@ -192,8 +222,12 @@ export function readState(raw: Raw): AppState {
     goals: list(raw.goals)
       .map(readGoal)
       .filter((g) => g.id),
+    impulses: list(raw.impulses)
+      .map(readImpulse)
+      .filter((i) => i.id && i.amount > 0),
+    game: readGame(raw.game, list(raw.transactions).length),
     sip: {
-      monthly: clamp(sip.monthly, base.sip.monthly, 500, 100000),
+      monthly: clamp(sip.monthly, base.sip.monthly, 50, 1_000_000),
       rate: clamp(sip.rate, base.sip.rate, 1, 30),
       years: clamp(sip.years, base.sip.years, 1, 40),
     },

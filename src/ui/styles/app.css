@@ -31,18 +31,18 @@ select option { background: #101412; color: #F5FBF6; }
 .acc { color: var(--accent); }
 .fig { font-size: 24px; }
 .fig-lg { font-size: 28px; }
+.fig-xl { font-size: 34px; }
 .sub-title { font-size: 15px; }
 .section-gap { margin-top: 14px; }
 .wrap { display: flex; flex-wrap: wrap; gap: 6px; }
 .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bank-card, .emi-card, .tx-card { width: 100%; color: inherit; text-align: left; }
-button.bank-card { display: block; cursor: pointer; }
+.emi-card, .tx-card { width: 100%; color: inherit; text-align: left; }
 .quote {
   padding: 9px 11px; border-radius: 12px; background: rgba(255, 255, 255, 0.05);
   font-size: 12px; line-height: 1.5; color: var(--text-secondary); overflow-wrap: anywhere; white-space: pre-line;
 }
 .label { font-size: 11.5px; font-weight: 700; }
-.check-row { display: flex; align-items: center; gap: 10px; padding: 11px 13px; font-size: 13px; }
+.check-row { display: flex; align-items: center; justify-content: flex-start; gap: 10px; padding: 11px 13px; font-size: 13px; }
 .check-row input { width: 20px; height: 20px; accent-color: var(--accent); flex-shrink: 0; }
 .onboard { padding: 18px 2px; }
 .onboard-mark { width: 68px; height: 68px; border-radius: 18px; margin-bottom: 16px; }
@@ -50,7 +50,6 @@ button.bank-card { display: block; cursor: pointer; }
 .onboard h2 { font-family: var(--font-display); font-size: 14px; margin: 16px 0 8px; }
 .hidden { display: none !important; }
 .no-nav .bottom-nav-wrap { display: none; }
-.chart { width: 100%; height: 112px; display: block; }
 .fatal { padding: 40px 20px; text-align: center; line-height: 1.6; }
 
 @media (prefers-reduced-motion: reduce) {

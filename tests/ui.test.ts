@@ -11,6 +11,8 @@ import { renderExpenses } from '../src/ui/pages/expenses';
 import { renderGullak } from '../src/ui/pages/gullak';
 import { renderHome } from '../src/ui/pages/home';
 import { openBillSheet, openGoalSheet, openSettleLoan } from '../src/ui/sheets/planning';
+import { openEmiSheet } from '../src/ui/sheets/emi';
+import { openLevels, openWrapped } from '../src/ui/sheets/levels';
 import { openReview } from '../src/ui/sheets/review';
 import { openDetail, openTransactionSheet } from '../src/ui/sheets/transaction';
 import { draft, TODAY } from './helpers';
@@ -39,6 +41,9 @@ describe('escaping', () => {
     for (const b of s.bills) b.name = EVIL;
     for (const l of s.loans) l.person = l.note = EVIL;
     for (const g of s.goals) g.name = EVIL;
+    for (const i of s.impulses) i.name = EVIL;
+    for (const e of s.emis) e.emiType = EVIL;
+    s.emis[0]!.paidBefore = s.emis[0]!.totalMonths;
     s.profile.name = app.search = EVIL;
     s.transactions.find((t) => t.split)!.split!.person = EVIL;
     s.review = [
@@ -72,6 +77,9 @@ describe('escaping', () => {
       openReview,
       () => openBillSheet(s.bills[0]),
       () => openGoalSheet(s.goals[0]),
+      () => openEmiSheet(s.emis[0]),
+      openLevels,
+      openWrapped,
       () => openSettleLoan(s.loans[0]!),
       () => openDetail(s.transactions[0]!.id),
       () => openTransactionSheet({}, s.transactions[0]),
@@ -124,6 +132,30 @@ describe('transaction sheet', () => {
   });
 });
 
+describe('bill sheet', () => {
+  const save = (due: string, monthly: boolean) => {
+    const form = document.querySelector('form')!;
+    const set = (name: string, value: string) =>
+      ((form.elements.namedItem(name) as HTMLInputElement).value = value);
+    set('name', 'Insurance');
+    set('amount', '900');
+    set('due', due);
+    (form.elements.namedItem('monthly') as HTMLInputElement).checked = monthly;
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+  };
+
+  it('saves the date, and whether the bill repeats', () => {
+    openBillSheet();
+    save('2027-03-31', false);
+    const bill = app.state.bills.at(-1)!;
+    expect(bill).toMatchObject({ startsOn: '2027-03-31', dueDay: 31, once: true });
+    openBillSheet(bill);
+    save('2027-03-31', true);
+    expect(bill.once).toBeUndefined();
+    expect(bill).toMatchObject({ startsOn: '2027-03-31', dueDay: 31 });
+  });
+});
+
 describe('undo', () => {
   it('puts everything back, and is withdrawn by the next change', async () => {
     const before = snapshot();
@@ -146,11 +178,16 @@ describe('Store', () => {
   it('opens data saved by version 0.1.0 without losing anything', () => {
     const s = demoState(TODAY);
     const old = [...toRecords(s).values()]
-      .filter((r) => !['bills', 'loans', 'goals'].includes(r.collection))
+      .filter((r) => !['bills', 'loans', 'goals', 'impulses'].includes(r.collection))
       .map((r) => {
-        const data = JSON.parse(r.json) as { sip?: unknown; profile?: Record<string, unknown> };
+        const data = JSON.parse(r.json) as {
+          sip?: unknown;
+          game?: unknown;
+          profile?: Record<string, unknown>;
+        };
         if (r.collection === 'meta') {
           delete data.sip;
+          delete data.game;
           for (const key of ['led', 'vibe', 'tourSeen']) delete data.profile![key];
         }
         return { ...r, json: JSON.stringify(data) };
@@ -160,6 +197,7 @@ describe('Store', () => {
     expect(loaded.profile.name).toBe(s.profile.name);
     expect(loaded.profile.led).toBe('orange');
     expect(loaded.bills).toEqual([]);
+    expect(loaded.game.xp).toBe(s.transactions.length * 10);
     expect(loaded.sip.years).toBeGreaterThan(0);
     for (const a of s.accounts) expect(balanceOf(loaded, a.id)).toBe(balanceOf(s, a.id));
   });

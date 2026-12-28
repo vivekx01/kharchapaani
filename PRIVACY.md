@@ -6,7 +6,11 @@ KharchaPaani collects nothing. There is no account, server, analytics or adverti
 
 Everything you enter is stored in the app's private storage on your phone. None of it is sent anywhere. Uninstalling the app deletes its data.
 
-Data leaves the app only when you export a backup and choose where to share it. That file is not encrypted.
+Data leaves the app only when you choose to share it:
+
+- **Backups** go where you send them. The file is not encrypted.
+- **Wrapped pictures** show your name, level, top category and spending for the week. **Save image** puts one in your phone's gallery, where other apps you allow to see photos can read it.
+- **Nudges** contain the person's name and the amount, and go through the app you pick.
 
 ## Internet use
 

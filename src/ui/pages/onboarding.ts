@@ -49,6 +49,7 @@ export function finishOnboarding(form: HTMLFormElement): void {
   void replaceState({
     ...fresh,
     onboarded: true,
+    game: { ...fresh.game, day: today() },
     profile: {
       ...fresh.profile,
       theme: app.state.profile.theme,

@@ -34,9 +34,10 @@
 - **Bank SMS capture (optional):** adds transactions as messages arrive, even while the app is closed. Anything unclear waits for your review.
 - **Statement import:** reads CSV statements and skips what you already have.
 - **EMIs:** progress, end dates and a six month forecast.
-- **Monthly bills:** due dates and one-tap payment, without counting a bank SMS for the same payment twice.
-- **Udhaar:** split a bill, or track what you lent and borrowed, and settle without inflating your income.
-- **Gullak:** savings goals, savings rate, no-spend streak and a SIP estimator.
+- **Bills:** monthly or one-time, with due dates and one-tap payment, without counting a bank SMS for the same payment twice.
+- **Udhaar:** split a bill, or track what you lent and borrowed, and settle without inflating your income. Send a friendly nudge to whoever is late.
+- **Gullak:** savings goals, no-spend streak, a SIP estimator, and a 24-hour shield against impulse buys.
+- **Levels and Wrapped:** earn XP for good habits, and share a picture of your week.
 - **Cards, wallets and cash:** paying a card bill never counts as spending twice.
 - **Undo:** one tap takes back a change.
 - **Your style:** AMOLED Glass or Tactile with four LED colours, and five slang packs from Marathi to plain English.

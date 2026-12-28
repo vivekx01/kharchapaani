@@ -55,25 +55,29 @@ export function rollDigits(): void {
   );
 }
 
-export function sparks(origin: Element): void {
-  if (reducedMotion()) return;
-  const r = origin.getBoundingClientRect();
-  const css = getComputedStyle(document.documentElement);
-  const colors = ['--accent', '--positive', '--text-primary', '--info'].map((v) => css.getPropertyValue(v));
-  for (let i = 0; i < 18; i++) {
-    const el = document.createElement('div');
-    const angle = (Math.PI * 2 * i) / 18 + (Math.random() - 0.5) * 0.4;
-    const distance = 42 + Math.random() * 68;
-    el.className = 'spark';
-    el.style.left = `${r.left + r.width / 2}px`;
-    el.style.top = `${r.top + r.height / 2}px`;
-    el.style.background = colors[i % colors.length]!;
-    el.style.setProperty('--dx', `${Math.cos(angle) * distance}px`);
-    el.style.setProperty('--dy', `${Math.sin(angle) * distance - 18}px`);
-    el.style.setProperty('--rot', `${Math.round(Math.random() * 360)}deg`);
-    document.body.append(el);
-    setTimeout(() => el.remove(), 750);
+/** A short burst of confetti and a message, just above the tab bar. */
+export function celebrate(message: string): void {
+  document.querySelector('.celebrate')?.remove();
+  const layer = document.createElement('div');
+  layer.className = 'celebrate';
+  setHtml(layer, html`<span class="aura-pill" role="status">${message}</span>`);
+  document.body.append(layer);
+  if (!reducedMotion()) {
+    const css = getComputedStyle(document.documentElement);
+    const colors = ['--accent', '--text-primary', '--text-secondary'].map((v) => css.getPropertyValue(v));
+    for (let i = 0; i < 16; i++) {
+      const dot = document.createElement('span');
+      const angle = ((-155 + (130 / 15) * i + Math.random() * 14 - 7) * Math.PI) / 180;
+      const distance = 56 + Math.random() * 72;
+      dot.className = 'confetti';
+      dot.style.background = colors[i % colors.length]!;
+      dot.style.setProperty('--dx', `${Math.cos(angle) * distance}px`);
+      dot.style.setProperty('--dy', `${Math.sin(angle) * distance}px`);
+      dot.style.setProperty('--rot', `${Math.round(Math.random() * 360)}deg`);
+      layer.append(dot);
+    }
   }
+  setTimeout(() => layer.remove(), 1900);
 }
 
 /** Tilts the balance card under the pointer, in the Tactile theme only. */

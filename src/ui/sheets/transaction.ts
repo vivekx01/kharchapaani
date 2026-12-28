@@ -12,9 +12,11 @@ import {
 import { evaluate, formatINR, round2 } from '../../core/money';
 import type { Transaction, TxDraft } from '../../core/types';
 import { app, commit, snapshot, today, undoable } from '../app';
-import { sparks, toast } from '../effects';
+import { toast } from '../effects';
 import { html } from '../html';
 import { block, closeSheet, field, input, money, numberField, openSheet, select } from '../sheet';
+import { XP } from '../../core/game';
+import { reward } from '../rewards';
 import { sound } from '../sound';
 import { say } from '../vibes';
 
@@ -167,12 +169,18 @@ export function openTransactionSheet(preset: Preset = {}, existing?: Transaction
         ...draft,
         ...(existing.date !== date && { occurredAt: undefined }),
       });
-    else addTransaction(app.state, draft);
+    else {
+      addTransaction(app.state, draft);
+      reward(XP.entry);
+    }
     closeSheet();
     if (mode === 'income' || mode === 'refund') sound.chord();
     else sound.thock();
     void commit();
-    undoable(`${existing ? 'Updated' : say('saved')} (${formatINR(value, { paise: true })})`, before);
+    undoable(
+      `${existing ? 'Updated' : say('saved')} (${formatINR(value, { paise: true })})${existing ? '' : ` • +${XP.entry} XP`}`,
+      before,
+    );
   };
 }
 
@@ -201,13 +209,13 @@ export function openDetail(id: string): void {
         <button class="btn btn-danger-soft" id="delete">Delete</button>
       </div>`,
   );
-  const on = (sel: string, fn: (el: HTMLElement) => void) => {
+  const on = (sel: string, fn: () => void) => {
     const el = sheet.querySelector<HTMLElement>(sel);
-    if (el) el.onclick = () => fn(el);
+    if (el) el.onclick = fn;
   };
   on('#edit', () => openTransactionSheet({}, tx));
-  on('#settle', (el) => {
-    settle(tx.id, el);
+  on('#settle', () => {
+    settle(tx.id);
     closeSheet();
   });
   on('#delete', () => {
@@ -220,13 +228,13 @@ export function openDetail(id: string): void {
   });
 }
 
-export function settle(id: string, origin: Element): void {
+export function settle(id: string): void {
   const before = snapshot();
   const paid = settleSplit(app.state, id, today());
   if (!paid) return;
   const account = app.state.accounts.find((a) => a.id === paid.accountId);
   sound.chord();
-  sparks(origin);
+  reward(XP.settle, 'Settled');
   void commit();
   undoable(`${say('settled')} ${formatINR(paid.amount, { paise: true })} added to ${account?.name}`, before);
 }

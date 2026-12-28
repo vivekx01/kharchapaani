@@ -27,6 +27,8 @@ export interface KharchaNativePlugin {
   readInbox(options: { since: number }): Promise<{ granted: boolean; messages: QueuedSms[] }>;
   /** Asks GitHub for the newest released version, such as "0.2.0". The app's only use of the internet. */
   latestVersion(): Promise<{ version: string }>;
+  /** Saves a base64 PNG to the gallery. Android 9 and older cannot, without another permission. */
+  savePicture(options: { name: string; data: string }): Promise<{ saved: boolean }>;
   addListener(event: 'smsQueued', listener: () => void): Promise<PluginListenerHandle>;
 }
 

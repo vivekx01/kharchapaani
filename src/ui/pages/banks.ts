@@ -12,72 +12,69 @@ const ordinal = (n: number) => {
   return `${n}${teen ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`;
 };
 
-const subtitle = (a: Account) =>
-  a.type === 'cash'
-    ? 'Physical cash in hand'
-    : a.type === 'wallet'
-      ? 'Wallet'
-      : a.mask
-        ? `••${a.mask}`
-        : 'Add last digits to match SMS';
+const KINDS: Record<Account['type'], { label: string; icon: string }> = {
+  savings: { label: 'Bank Account', icon: '🏦' },
+  credit: { label: 'Credit Card', icon: '💳' },
+  wallet: { label: 'UPI Wallet', icon: '👛' },
+  cash: { label: 'Cash', icon: '💵' },
+};
 
-function head(a: Account, balance: number, right?: Html): Html {
-  const tone = a.type === 'credit' ? 'neg' : a.type === 'savings' ? '' : 'pos';
+function card(a: Account, balance: number, canWithdraw: boolean): Html {
+  const credit = a.type === 'credit';
+  const hasNumber = credit || a.type === 'savings';
+  const used = credit && a.limit ? Math.max(0, Math.round((balance / a.limit) * 100)) : null;
   return html`
-    <div class="row">
-      <div class="row-start">
-        <div class="bank-badge" style="background:${a.color}">${a.short}</div>
+    <div class="card acc-card">
+      <div class="acc-top" data-act="edit-account" data-id="${a.id}" role="button" tabindex="0">
+        <div class="acc-icon ${a.type}" aria-hidden="true">${KINDS[a.type].icon}</div>
         <div class="grow">
-          <div class="strong truncate">${a.name}</div>
-          <div class="muted">${subtitle(a)}</div>
+          <div class="acc-name truncate">${a.name}</div>
+          <div class="acc-meta"><span class="acc-type ${a.type}">${KINDS[a.type].label}</span>${a.mask && html`<span class="muted">••${a.mask}</span>`}</div>
+        </div>
+        <div class="right">
+          <div class="acc-balance tabular ${credit ? 'neg' : 'acc-pos'}">${formatINR(balance, { paise: true })}</div>
+          <div class="muted">${credit ? 'Total due' : 'Available'}</div>
         </div>
       </div>
-      <div class="right"><div class="tabular strong ${tone}">${formatINR(balance, { paise: true })}</div>${right}</div>
+      ${
+        used !== null &&
+        html`
+        <div class="row muted gap-t"><span>Limit ${formatINR(a.limit!)}</span><strong class="${used > 30 ? 'neg' : 'pos'}">${used}% used</strong></div>
+        <div class="progress-track"><div class="progress-fill ${used > 70 ? 'danger' : used > 30 ? 'warn' : ''}" style="width:${Math.min(100, used)}%"></div></div>`
+      }
+      <div class="acc-foot">
+        <span class="muted">${credit ? `Bill ${ordinal(a.billDay ?? 15)} • Due ${ordinal(a.dueDay ?? 5)}` : hasNumber && !a.mask ? 'Add last digits to match SMS' : ''}</span>
+        <span class="row-start">
+          ${credit && balance > 0 && html`<button class="btn btn-primary btn-xs" data-act="pay-card" data-id="${a.id}">Pay Bill</button>`}
+          ${a.type === 'cash' && canWithdraw && html`<button class="btn btn-ghost btn-xs" data-act="atm" data-id="${a.id}">ATM Withdrawal</button>`}
+          <button class="btn btn-ghost btn-xs" data-act="edit-account" data-id="${a.id}">Edit</button>
+        </span>
+      </div>
     </div>`;
 }
 
-export function renderBanks(): Html {
-  const m = computeMetrics(app.state, today());
-  const of = (...types: Account['type'][]) => app.state.accounts.filter((a) => types.includes(a.type));
-  const balance = (a: Account) => m.balances.get(a.id) ?? 0;
-  const plain = (a: Account) =>
-    html`<button class="card bank-card tactile-press" data-act="edit-account" data-id="${a.id}">${head(a, balance(a))}</button>`;
-  const section = (title: string, list: Account[], view: (a: Account) => Html) =>
-    list.length > 0 &&
-    html`<div class="section-header section-gap"><h2 class="section-title sub-title">${title}</h2></div>${list.map(view)}`;
+const ORDER: Account['type'][] = ['savings', 'credit', 'wallet', 'cash'];
 
+export function renderBanks(): Html {
+  const { accounts } = app.state;
+  const m = computeMetrics(app.state, today());
+  const sorted = [...accounts].sort((a, b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type));
+  const canWithdraw = accounts.some((a) => a.type === 'savings');
   return html`
     ${pageHeader(say('banksTitle'), say('banksSub'))}
-    <div class="grid-2 gap-b" data-tour="bank-actions">
-      <button class="btn btn-primary" data-act="pay-card">💳 ${say('payCard')}</button>
-      <button class="btn btn-ghost" data-act="transfer">🔁 Transfer</button>
-    </div>
-
-    <section class="card pad">
-      <div class="grid-2 gap-b">
-        <div><div class="muted">Total Liquid</div><div class="hero-num fig pos">${rolling(formatINR(m.liquid))}</div></div>
-        <div class="right"><div class="muted">Credit Card Dues</div><div class="hero-num fig neg">${rolling(formatINR(m.cardDues))}</div></div>
+    <section class="card banks-hero gap-b">
+      <div class="row gap-b" style="align-items:flex-start">
+        <div><div class="muted">Total Liquidity</div><div class="hero-num fig-xl">${rolling(formatINR(m.liquid))}</div></div>
+        ${m.cardDues > 0 && html`<div class="due-pill">Card Due<br />${formatINR(m.cardDues)}</div>`}
       </div>
-      <button class="btn btn-ghost wide" data-act="add-account">+ Add Account</button>
+      <div class="grid-2" data-tour="bank-actions">
+        <button class="btn btn-primary" data-act="pay-card">💳 ${say('payCard')}</button>
+        <button class="btn btn-ghost" data-act="transfer">🔁 Transfer</button>
+      </div>
     </section>
-
-    ${section('Savings Accounts', of('savings'), plain)}
-    ${section('Credit Cards', of('credit'), (a) => {
-      const used = a.limit ? Math.max(0, Math.round((balance(a) / a.limit) * 100)) : 0;
-      return html`
-        <div class="card bank-card">
-          <div data-act="edit-account" data-id="${a.id}" role="button" tabindex="0">${head(a, balance(a), html`<div class="muted">${a.limit ? `Limit ${formatINR(a.limit)}` : ''}</div>`)}</div>
-          <div class="progress-track gap-t"><div class="progress-fill ${used > 70 ? 'danger' : used > 30 ? 'warn' : ''}" style="width:${Math.min(100, used)}%"></div></div>
-          <div class="row gap-t">
-            <span class="muted">${a.limit ? `${used}% used • ` : ''}Bill ${ordinal(a.billDay ?? 15)} • Due ${ordinal(a.dueDay ?? 5)}</span>
-            ${balance(a) > 0 && html`<button class="btn btn-primary btn-sm" data-act="pay-card" data-id="${a.id}">Pay Bill</button>`}
-          </div>
-        </div>`;
-    })}
-    ${section('Wallets & Cash', of('wallet', 'cash'), (a) =>
-      a.type === 'cash' && of('savings').length
-        ? html`<div class="card bank-card"><div data-act="edit-account" data-id="${a.id}" role="button" tabindex="0">${head(a, balance(a))}</div>
-          <button class="btn btn-ghost wide gap-t" data-act="atm" data-id="${a.id}">Withdraw ATM Cash</button></div>`
-        : plain(a),
-    )}`;
+    <div class="section-header">
+      <h2 class="section-title">Your Accounts (${accounts.length})</h2>
+      <button class="btn btn-ghost btn-sm" data-act="add-account">+ Add Account</button>
+    </div>
+    ${sorted.map((a) => card(a, m.balances.get(a.id) ?? 0, canWithdraw))}`;
 }

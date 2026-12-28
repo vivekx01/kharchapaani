@@ -1,9 +1,10 @@
 import { CATEGORIES, categoryIcon } from '../../core/categories';
 import { formatShortDate } from '../../core/dates';
+import { levelInfo, SALARY_SAVE, salaryNudge } from '../../core/game';
 import { openLoans, settlementOf, sortedTransactions } from '../../core/ledger';
 import { computeMetrics, personalShare } from '../../core/metrics';
 import { formatINR } from '../../core/money';
-import type { Transaction } from '../../core/types';
+import type { Mood, Transaction } from '../../core/types';
 import { app, today } from '../app';
 import { rolling } from '../effects';
 import { html, type Html } from '../html';
@@ -12,7 +13,13 @@ import { downloadLink } from '../updates';
 import { say } from '../vibes';
 import { pageHeader } from './header';
 
-export function transactionRow(tx: Transaction): Html {
+export const MOOD_LABELS: Record<Mood, string> = {
+  worth: '🔥 Worth it',
+  regret: '😭 Regret',
+  essential: '🫡 Essential',
+};
+
+export function transactionRow(tx: Transaction, showMood = false): Html {
   const account = app.state.accounts.find((a) => a.id === tx.accountId);
   const to = app.state.accounts.find((a) => a.id === tx.toAccountId);
   const settled = tx.split && settlementOf(app.state, tx.id);
@@ -42,17 +49,18 @@ export function transactionRow(tx: Transaction): Html {
     .filter(Boolean)
     .slice(0, 2);
   return html`
-    <button class="tx-card" data-act="tx-detail" data-id="${tx.id}">
+    <div class="tx-card" data-act="tx-detail" data-id="${tx.id}">
       <span class="tx-icon-box" aria-hidden="true">${categoryIcon(tx.category)}</span>
-      <span class="tx-info">
-        <span class="tx-title-row"><span class="tx-title">${tx.title}</span>${badges}</span>
-        <span class="tx-sub" style="display:block">${tx.category} • ${formatShortDate(tx.date, today())} • ${account?.short}${to && html` → ${to.short}`}</span>
-      </span>
+      <div class="tx-info">
+        <div data-act="tx-detail" data-id="${tx.id}" role="button" tabindex="0"><span class="tx-title-row"><span class="tx-title">${tx.title}</span>${badges}</span>
+        <span class="tx-sub" style="display:block">${tx.category} • ${formatShortDate(tx.date, today())} • ${account?.short}${to && html` → ${to.short}`}</span></div>
+        ${showMood && tx.type === 'expense' && html`<button class="mood-chip ${tx.mood}" data-act="mood" data-id="${tx.id}" aria-label="Mood: ${tx.mood ? MOOD_LABELS[tx.mood] : 'not set'}. Tap to change">${tx.mood ? MOOD_LABELS[tx.mood] : 'Mood'}</button>`}
+      </div>
       <span class="tx-amount ${tone} tabular">
         ${sign}${formatINR(Math.abs(tx.amount), { paise: true })}
         ${tx.split && !settled && html`<span class="inf" style="display:block;font-size:11px">Share ${formatINR(personalShare(tx))}</span>`}
       </span>
-    </button>`;
+    </div>`;
 }
 
 export function renderHome(): Html {
@@ -62,6 +70,7 @@ export function renderHome(): Html {
     .filter((t) => app.homeCategory === 'All' || t.category === app.homeCategory)
     .slice(0, 8);
   const people = [...m.pending.map((t) => t.split!.person), ...openLoans(state, 'lena').map((l) => l.person)];
+  const info = levelInfo(state.game.xp);
   const used = Math.round((m.spent / Math.max(1, state.profile.monthlyBudget)) * 100);
 
   return html`
@@ -85,6 +94,27 @@ export function renderHome(): Html {
         ${downloadLink()}
       </div>`
     }
+
+    ${
+      salaryNudge(state, today()) &&
+      html`
+      <div class="demo-banner salary-banner">
+        <span>💸 Salary week! Save ${formatINR(SALARY_SAVE)} first?</span>
+        <span class="row-start">
+          <button class="btn btn-primary btn-sm" data-act="salary-save">Save ₹2k</button>
+          <button class="btn btn-ghost btn-sm" data-act="salary-dismiss" aria-label="Not this month">✕</button>
+        </span>
+      </div>`
+    }
+
+    <div class="xp-strip">
+      <button class="xp-main" data-act="levels" aria-label="Level ${info.level}, ${info.rank}. ${info.into} of ${info.needed} XP">
+        <span class="xp-badge">⚡ Lvl ${info.level}</span>
+        <span class="grow"><span class="row muted"><span class="truncate">${info.rank}</span><span>${info.into}/${info.needed} XP</span></span>
+          <span class="progress-track" style="display:block"><span class="progress-fill" style="display:block;width:${info.percent}%"></span></span></span>
+      </button>
+      <button class="mini-pill accent" data-act="wrapped">🎁 Wrapped</button>
+    </div>
 
     <div class="hero-tilt-stage">
       <section class="hero-balance-card" id="hero" data-tour="hero">
@@ -156,6 +186,6 @@ export function renderHome(): Html {
       )}
     </div>
     <section class="card tx-list-container">
-      ${list.length ? list.map(transactionRow) : html`<div class="empty-state">${app.homeCategory === 'All' ? say('empty') : `Nothing in ${app.homeCategory} yet.`}</div>`}
+      ${list.length ? list.map((t) => transactionRow(t)) : html`<div class="empty-state">${app.homeCategory === 'All' ? say('empty') : `Nothing in ${app.homeCategory} yet.`}</div>`}
     </section>`;
 }

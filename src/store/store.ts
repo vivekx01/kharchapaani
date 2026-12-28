@@ -8,15 +8,15 @@ export interface Backend {
   apply(puts: StoredRecord[], deletes: Omit<StoredRecord, 'json'>[]): Promise<void>;
 }
 
-const LISTS = ['accounts', 'transactions', 'emis', 'bills', 'loans', 'goals', 'review'] as const;
+const LISTS = ['accounts', 'transactions', 'emis', 'bills', 'loans', 'goals', 'impulses', 'review'] as const;
 const keyOf = (collection: string, id: string) => `${collection}\n${id}`;
 
 export function toRecords(state: AppState): Map<string, StoredRecord> {
   const out = new Map<string, StoredRecord>();
   const put = (collection: string, id: string, value: unknown) =>
     out.set(keyOf(collection, id), { collection, id, json: JSON.stringify(value) });
-  const { onboarded, demoMode, profile, sip } = state;
-  put('meta', 'app', { onboarded, demoMode, profile, sip });
+  const { onboarded, demoMode, profile, game, sip } = state;
+  put('meta', 'app', { onboarded, demoMode, profile, game, sip });
   for (const list of LISTS) state[list].forEach((item) => put(list, item.id, item));
   for (const s of state.seen) put('seen', s, 1);
   return out;

@@ -1,10 +1,13 @@
+import { fromISO, getCycle } from '../../core/dates';
+import { COOL_OFF_HOURS } from '../../core/game';
 import { addLoan, defaultAccount, deleteBill, deleteLoan, newId, settleLoan } from '../../core/ledger';
+import { billStatus } from '../../core/metrics';
 import { formatINR, round2 } from '../../core/money';
 import type { Bill, Goal, Loan } from '../../core/types';
 import { app, commit, snapshot, today, undoable } from '../app';
 import { toast } from '../effects';
 import { html, type Html } from '../html';
-import { block, closeSheet, count, field, input, money, numberField, openSheet, select } from '../sheet';
+import { block, closeSheet, field, input, money, numberField, openSheet, select } from '../sheet';
 import { sound } from '../sound';
 import { say } from '../vibes';
 
@@ -58,23 +61,32 @@ export function openBillSheet(existing?: Bill): void {
   const { state } = app;
   const account = defaultAccount(state);
   if (!account) return toast('Add an account first');
+  const due = existing
+    ? billStatus(state, existing, today(), getCycle(today(), state.profile.salaryCycleDay)).due
+    : today();
   formSheet(
-    existing ? 'Edit Bill' : 'Add Monthly Bill',
+    existing ? 'Edit Bill' : 'Add Bill',
     html`
       ${block('Bill', input('name', existing?.name ?? '', { placeholder: 'e.g. Electricity, Wi-Fi', maxlength: 60, required: '' }))}
       <div class="grid-2">
         ${block('Amount (₹)', money('amount', existing?.amount ?? ''))}
-        ${block('Due day', count('dueDay', existing?.dueDay ?? 10, 1, 31))}
+        ${block('Due date', input('due', due, { type: 'date', required: '' }))}
       </div>
+      <label class="toggle-row check-row"><input type="checkbox" name="monthly"${!existing?.once && html` checked`} /> <span>Repeats every month</span></label>
       ${block('Paid from', select('account', accountOptions(), existing?.accountId ?? account.id))}`,
     (form) => {
       const amount = amountOf(form);
       if (amount === null) return null;
+      const date = field(form, 'due') || today();
+      const once = !field(form, 'monthly');
       const values = {
         name: field(form, 'name'),
         amount,
-        dueDay: Math.min(31, Math.max(1, Math.trunc(numberField(form, 'dueDay')) || 10)),
         accountId: field(form, 'account'),
+        // Left alone if the date was not touched, so that 31 does not become 28 after February.
+        dueDay: existing && date === due ? existing.dueDay : fromISO(date).getDate(),
+        ...((date !== due || !existing) && { startsOn: date }),
+        ...(once ? { once, startsOn: date } : { once: undefined }),
       };
       if (existing) Object.assign(existing, values);
       else state.bills.push({ ...values, id: newId('bill'), createdAt: Date.now() });
@@ -168,6 +180,26 @@ export function openGoalSheet(existing?: Goal): void {
       label: 'Remove goal',
       run: () => (state.goals = state.goals.filter((g) => g.id !== existing.id)),
       message: 'Goal removed',
+    },
+  );
+}
+
+export function openImpulseSheet(): void {
+  formSheet(
+    '🛡️ Hold for 24 Hours',
+    html`
+      ${block('What do you want to buy?', input('name', '', { placeholder: 'e.g. Sneakers', maxlength: 60, required: '' }))}
+      ${block('Price (₹)', money('amount', ''))}`,
+    (form) => {
+      const amount = amountOf(form);
+      if (amount === null) return null;
+      app.state.impulses.push({
+        id: newId('impulse'),
+        name: field(form, 'name'),
+        amount,
+        createdAt: Date.now(),
+      });
+      return `Cooling off for ${COOL_OFF_HOURS} hours`;
     },
   );
 }

@@ -7,29 +7,42 @@ import {
   settleLoan,
   settleSplit,
 } from '../core/ledger';
+import { formatShortDate, getCycle } from '../core/dates';
+import { SALARY_SAVE, saveToGoal, skipImpulse, useFreeze, XP } from '../core/game';
 import { ingestSms, ingestStatement } from '../core/ingest';
-import { calculateEmi, payBill, payEmi, sipValue } from '../core/metrics';
+import { calculateEmi, payBill, payEmi, undoEmi } from '../core/metrics';
 import { formatINR, round2 } from '../core/money';
 import { parseStatement } from '../core/parse/csv';
 import { parseQuickEntry } from '../core/parse/quick';
 import { splitMessages } from '../core/parse/sms';
-import { app, commit, describe, redraw, snapshot, today, undoable, type Page } from './app';
-import { rollDigits, sparks, toast } from './effects';
+import { MOODS, type Sip } from '../core/types';
+import { app, commit, describe, redraw, save, snapshot, today, undoable, type Page } from './app';
+import { rollDigits, toast } from './effects';
 import { setHtml } from './html';
 import { renderList } from './pages/expenses';
-import { sipLabel } from './pages/gullak';
+import { SIP_LIMITS, sipSummary, sipTitle } from './pages/gullak';
+import { MOOD_LABELS } from './pages/home';
 import { finishOnboarding, startDemo } from './pages/onboarding';
+import { reward } from './rewards';
+import { shareText } from './share';
 import { closeSheet } from './sheet';
 import { openAccountSheet } from './sheets/account';
 import { openEmiSheet } from './sheets/emi';
-import { openBillSheet, openGoalSheet, openLoanSheet, openSettleLoan } from './sheets/planning';
+import { openLevels, openWrapped } from './sheets/levels';
+import {
+  openBillSheet,
+  openGoalSheet,
+  openImpulseSheet,
+  openLoanSheet,
+  openSettleLoan,
+} from './sheets/planning';
 import { openReview } from './sheets/review';
 import { eraseAll, openSettings, pickFile, restoreBackup } from './sheets/settings';
 import { openDetail, openTransactionSheet, settle } from './sheets/transaction';
 import { sound } from './sound';
 import { endTour, go, startTour } from './tour';
 import { skipUpdate } from './updates';
-import { nextVibe, say } from './vibes';
+import { nextVibe, nudge, say } from './vibes';
 
 export function showPage(page: Page): void {
   app.page = page;
@@ -75,9 +88,13 @@ function quickAdd(form: HTMLFormElement): void {
       },
     }),
   });
+  reward(XP.entry);
   sound.thock();
   void commit();
-  undoable(`${formatINR(entry.amount, { paise: true })} • ${entry.title} • ${account.name}`, before);
+  undoable(
+    `${formatINR(entry.amount, { paise: true })} • ${entry.title} • ${account.name} • +${XP.entry} XP`,
+    before,
+  );
 }
 
 async function importCsv(): Promise<void> {
@@ -92,6 +109,11 @@ async function importCsv(): Promise<void> {
   sound.chord();
   void commit();
   undoable(describe(result) || 'Nothing new in that file', before);
+}
+
+/** Hides the payday suggestion until the next cycle. */
+function answerSalary(): void {
+  app.state.game.salaryCycle = getCycle(today(), app.state.profile.salaryCycleDay).start;
 }
 
 const actions: Record<string, (el: HTMLElement) => unknown> = {
@@ -125,9 +147,9 @@ const actions: Record<string, (el: HTMLElement) => unknown> = {
   demo: () => startDemo(),
   restore: () => restoreBackup(),
   review: () => openReview(),
-  settle: (el) => settle(el.dataset.id!, el),
+  settle: (el) => settle(el.dataset.id!),
   'tx-detail': (el) => (sound.tick(), openDetail(el.dataset.id!)),
-  'settle-all': (el) => {
+  'settle-all': () => {
     const { state } = app;
     const account = defaultAccount(state);
     if (!account) return;
@@ -135,7 +157,7 @@ const actions: Record<string, (el: HTMLElement) => unknown> = {
     for (const t of pendingSplits(state)) settleSplit(state, t.id, today(), account.id);
     for (const l of openLoans(state, 'lena')) settleLoan(state, l.id, today(), account.id);
     sound.chord();
-    sparks(el);
+    reward(XP.settle, 'Settled');
     void commit();
     undoable(`${say('settled')} Added to ${account.name}`, before);
   },
@@ -151,7 +173,7 @@ const actions: Record<string, (el: HTMLElement) => unknown> = {
     const paid = payBill(app.state, el.dataset.id!, today());
     if (!paid) return;
     sound.chord();
-    sparks(el);
+    reward(XP.bill, 'Bill paid');
     void commit();
     undoable(
       paid.linked
@@ -171,9 +193,10 @@ const actions: Record<string, (el: HTMLElement) => unknown> = {
     const goal = app.state.goals.find((g) => g.id === el.dataset.id);
     if (!goal) return;
     const before = snapshot();
-    goal.saved = round2(goal.saved + 500);
+    reward(saveToGoal(app.state, goal, 500, today()), 'Gullak Drop');
     sound.thock();
     void commit();
+    document.querySelector(`[data-goal="${goal.id}"]`)?.classList.add('piggy-shake');
     undoable(`₹500 set aside for ${goal.name}`, before);
   },
   'home-category': (el) => {
@@ -206,9 +229,10 @@ const actions: Record<string, (el: HTMLElement) => unknown> = {
       note: '',
       source: 'manual',
     });
+    reward(XP.entry);
     sound.thock();
     void commit();
-    undoable(`${formatINR(amount)} • ${el.dataset.title} • Cash`, before);
+    undoable(`${formatINR(amount)} • ${el.dataset.title} • Cash • +${XP.entry} XP`, before);
   },
   'toggle-capture': () => {
     app.captureOpen = !app.captureOpen;
@@ -251,9 +275,101 @@ const actions: Record<string, (el: HTMLElement) => unknown> = {
     const paid = payEmi(app.state, el.dataset.id!, today());
     if (!paid) return;
     sound.chord();
-    sparks(el);
+    reward(XP.emi, 'EMI paid');
     void commit();
-    undoable(`${paid.title} recorded • ${formatINR(paid.amount)}`, before);
+    undoable(`⚔️ ${paid.title} recorded • ${formatINR(paid.amount)}`, before);
+  },
+  'undo-emi': (el) => {
+    const emi = app.state.emis.find((e) => e.id === el.dataset.id);
+    if (!emi) return;
+    const before = snapshot();
+    if (undoEmi(app.state, emi.id, today())) reward(-XP.emi);
+    sound.thock();
+    void commit();
+    undoable(`${emi.name} is unpaid again this month`, before);
+  },
+  levels: () => openLevels(),
+  wrapped: () => openWrapped(),
+  mood: (el) => {
+    const tx = app.state.transactions.find((t) => t.id === el.dataset.id);
+    if (!tx) return;
+    const next = MOODS[tx.mood ? MOODS.indexOf(tx.mood) + 1 : 0];
+    if (next) tx.mood = next;
+    else delete tx.mood;
+    sound.tick();
+    void commit(false);
+    toast(next ? `Tagged ${MOOD_LABELS[next]}` : 'Mood cleared');
+  },
+  nudge: async (el) => {
+    const { id } = el.dataset;
+    const loan = app.state.loans.find((l) => l.id === id);
+    const split = app.state.transactions.find((t) => t.id === id)?.split;
+    const person = loan?.person ?? split?.person;
+    if (!person) return;
+    const amount = formatINR(loan?.amount ?? split!.recoverable, { paise: true });
+    if (!(await shareText(nudge(person, amount)))) toast(`Reminder for ${person} copied`);
+  },
+  'salary-save': () => {
+    const goal = app.state.goals[0];
+    if (!goal) return;
+    const before = snapshot();
+    saveToGoal(app.state, goal, SALARY_SAVE, today());
+    answerSalary();
+    reward(XP.salary, 'Saved first');
+    sound.chord();
+    void commit();
+    undoable(`${formatINR(SALARY_SAVE)} set aside for ${goal.name}`, before);
+  },
+  'salary-dismiss': () => {
+    answerSalary();
+    void commit(false);
+  },
+  freeze: () => {
+    const before = snapshot();
+    const day = useFreeze(app.state, today());
+    if (!day) return toast('Your streak has nothing to protect yet');
+    void commit();
+    undoable(`❄️ Streak freeze used for ${formatShortDate(day, today())}`, before);
+  },
+  'add-impulse': () => openImpulseSheet(),
+  'skip-impulse': (el) => {
+    const before = snapshot();
+    const skipped = skipImpulse(app.state, el.dataset.id!, today());
+    if (!skipped) return;
+    const { item, saved, goal } = skipped;
+    reward(XP.skip, 'Impulse skipped');
+    sound.chord();
+    void commit();
+    undoable(
+      saved > 0
+        ? `Skipped ${item.name}. ${formatINR(saved)} set aside for ${goal!.name}`
+        : `Skipped ${item.name}`,
+      before,
+    );
+  },
+  'drop-impulse': (el) => {
+    const before = snapshot();
+    app.state.impulses = app.state.impulses.filter((i) => i.id !== el.dataset.id);
+    void commit(false);
+    undoable('Removed from the shield', before);
+  },
+  'toggle-panel': (el) => {
+    const id = el.dataset.value!;
+    if (!app.panels.delete(id)) app.panels.add(id);
+    sound.tick();
+    redraw();
+  },
+  sip: (el) => {
+    const key = el.dataset.key as keyof Sip;
+    if (key === 'monthly') app.sipCustom = false;
+    app.state.sip[key] = Number(el.dataset.value);
+    sound.tick();
+    void commit(false);
+  },
+  'sip-custom': () => {
+    app.sipCustom = true;
+    redraw();
+    document.querySelector<HTMLElement>('[data-sip=monthly]')?.focus();
   },
   'toggle-calculator': () => {
     app.calculatorOpen = !app.calculatorOpen;
@@ -293,10 +409,18 @@ function updateCalculator(): void {
 }
 
 function updateSip(el: HTMLInputElement): void {
-  const key = el.dataset.sip as 'monthly' | 'rate' | 'years';
-  app.state.sip[key] = Number(el.value);
-  document.querySelector(`[data-sip-value=${key}]`)!.textContent = sipLabel(key);
-  document.getElementById('sip-result')!.textContent = `Est. value: ${formatINR(sipValue(app.state.sip))}`;
+  const key = el.dataset.sip as keyof Sip;
+  const { sip } = app.state;
+  const [min, max] = SIP_LIMITS[key];
+  const value = Number(el.value);
+  if (value < min || value > max) return;
+  sip[key] = key === 'years' ? Math.trunc(value) : value;
+  document.getElementById('sip-title')!.textContent = sipTitle(sip);
+  setHtml(document.getElementById('sip-result')!, sipSummary(sip));
+  document.querySelectorAll<HTMLElement>('[data-act=sip][data-key=years]').forEach((b) => {
+    b.classList.toggle('active', Number(b.dataset.value) === sip.years);
+    b.setAttribute('aria-pressed', String(Number(b.dataset.value) === sip.years));
+  });
 }
 
 /** One listener for the whole app, so redrawn markup never needs re-binding. */
@@ -313,9 +437,12 @@ export function bindEvents(root: HTMLElement): void {
     if (key) sound.latch([...document.querySelectorAll('.nav-item')].indexOf(key));
     else if (target.closest('.fab-add')) sound.plunger();
   });
-  // Dragging a slider updates its figures live. It is saved once, on release.
+  // Typing updates the figures live. Leaving the field saves, and shows the value in use.
   root.addEventListener('change', (e) => {
-    if ((e.target as HTMLElement).dataset.sip) void commit(false);
+    const el = e.target as HTMLInputElement;
+    if (!el.dataset.sip) return;
+    el.value = String(app.state.sip[el.dataset.sip as keyof Sip]);
+    void save();
   });
   root.addEventListener('submit', (e) => {
     const form = e.target as HTMLFormElement;

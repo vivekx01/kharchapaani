@@ -1,12 +1,20 @@
-import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
-import { Share } from '@capacitor/share';
 import { exportBackup, importBackup } from '../../core/backup';
 import { emptyState } from '../../core/demo';
-import { LEDS, VIBES, type AppState, type Led, type Theme, type Vibe } from '../../core/types';
+import {
+  LEDS,
+  SOUND_LEVELS,
+  VIBES,
+  type AppState,
+  type Led,
+  type SoundLevel,
+  type Theme,
+  type Vibe,
+} from '../../core/types';
 import { isNative, Native } from '../../store/native';
 import { app, commit, drainSms, importInbox, redraw, replaceState, today } from '../app';
 import { toast } from '../effects';
 import { html } from '../html';
+import { download, shareFile } from '../share';
 import {
   block,
   closeSheet,
@@ -36,37 +44,11 @@ export const pickFile = (accept: string): Promise<string | null> =>
     el.click();
   });
 
-/** Deletes exports from earlier sessions, which the share sheet no longer needs. */
-export async function clearOldExports(): Promise<void> {
-  const { files } = await Filesystem.readdir({ path: '', directory: Directory.Cache });
-  for (const f of files)
-    if (/^kharchapaani-.*\.json$/.test(f.name))
-      await Filesystem.deleteFile({ path: f.name, directory: Directory.Cache });
-}
-
 async function saveBackup(): Promise<void> {
   const name = `kharchapaani-${today()}.json`;
   const data = exportBackup(app.state);
-  if (isNative) {
-    // Goes through the private cache, which is cleared of exports on the next launch.
-    const { uri } = await Filesystem.writeFile({
-      path: name,
-      data,
-      directory: Directory.Cache,
-      encoding: Encoding.UTF8,
-    });
-    try {
-      await Share.share({ title: 'KharchaPaani backup', files: [uri] });
-    } catch {
-      // Closing the share sheet is not an error.
-    }
-    return;
-  }
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
-  link.download = name;
-  link.click();
-  URL.revokeObjectURL(link.href);
+  if (isNative) await shareFile('KharchaPaani backup', name, data);
+  else download(name, new Blob([data], { type: 'application/json' }));
 }
 
 export async function restoreBackup(): Promise<void> {
@@ -115,6 +97,7 @@ export async function eraseAll(): Promise<void> {
       vibe: profile.vibe,
       tourSeen: profile.tourSeen,
       soundEnabled: profile.soundEnabled,
+      soundLevel: profile.soundLevel,
       checkUpdates: profile.checkUpdates,
     },
   });
@@ -188,7 +171,13 @@ export function openSettings(): void {
           ${LEDS.map((l) => html`<button class="led-swatch ${profile.led === l ? 'selected' : ''}" data-led-id="${l}" data-led="${l}" aria-pressed="${String(profile.led === l)}">${l}</button>`)}
         </div>
         <div class="toggle-row"><span id="sound-label">Sound & haptics</span>
-          <button class="switch ${profile.soundEnabled ? 'on' : ''}" id="sound" role="switch" aria-checked="${String(profile.soundEnabled)}" aria-labelledby="sound-label"></button></div>`
+          <button class="switch ${profile.soundEnabled ? 'on' : ''}" id="sound" role="switch" aria-checked="${String(profile.soundEnabled)}" aria-labelledby="sound-label"></button></div>
+        ${
+          profile.soundEnabled &&
+          html`<div class="grid-3 gap-b" role="group" aria-label="Sound level">
+            ${SOUND_LEVELS.map((l) => html`<button class="choice ${profile.soundLevel === l ? 'active' : ''}" data-level="${l}" aria-pressed="${String(profile.soundLevel === l)}">${l[0]!.toUpperCase() + l.slice(1)}</button>`)}
+          </div>`
+        }`
       }
 
       <h3 class="label muted gap-b">Slang pack</h3>
@@ -243,9 +232,10 @@ export function openSettings(): void {
       openSettings();
     };
   });
-  sheet.querySelectorAll<HTMLElement>('[data-led-id],[data-vibe-id]').forEach((b) => {
+  sheet.querySelectorAll<HTMLElement>('[data-led-id],[data-vibe-id],[data-level]').forEach((b) => {
     b.onclick = () => {
       if (b.dataset.ledId) profile.led = b.dataset.ledId as Led;
+      else if (b.dataset.level) profile.soundLevel = b.dataset.level as SoundLevel;
       else profile.vibe = b.dataset.vibeId as Vibe;
       void commit(false);
       sound.thock();
