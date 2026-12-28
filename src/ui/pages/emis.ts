@@ -4,6 +4,8 @@ import { formatINR } from '../../core/money';
 import { app, today } from '../app';
 import { rolling } from '../effects';
 import { html, type Html } from '../html';
+import { say } from '../vibes';
+import { pageHeader } from './header';
 
 function chart(bars: { label: string; amount: number }[]): Html {
   const max = Math.max(1, ...bars.map((b) => b.amount));
@@ -62,24 +64,19 @@ export function renderEmis(): Html {
     amount,
   }));
   return html`
-    <div class="section-header gap-b">
-      <div>
-        <h1 class="section-title page-title">Ongoing EMIs</h1>
-        <div class="muted">What you owe, and when it ends</div>
+    ${pageHeader(say('emisTitle'), say('emisSub'))}
+    <section class="card pad gap-b" data-tour="emis">
+      <div class="row">
+        <div><div class="muted">Monthly EMI Total</div><div class="hero-num fig-lg">${rolling(formatINR(m.emiBurden))}</div></div>
+        <button class="btn btn-primary btn-sm" data-act="add-emi">+ Add EMI</button>
       </div>
-      <button class="btn btn-primary btn-sm" data-act="add-emi">+ Add EMI</button>
-    </div>
+      ${m.activeEmis.length > 0 && html`<div class="muted">${formatINR(m.emiRemaining)} left to pay in all</div>`}
+      ${soonest && html`<div class="quote gap-t">🎯 Next freedom: <strong>${soonest.emi.name}</strong> ends <strong>${monthLabel(now, soonest.monthsToFinish)}</strong>, freeing ${formatINR(soonest.emi.monthlyAmount)}/mo</div>`}
+    </section>
 
     ${
       m.activeEmis.length > 0 &&
       html`
-      <section class="card pad gap-b">
-        <div class="row" style="align-items:flex-start">
-          <div><div class="muted">Monthly EMI Burden</div><div class="hero-num fig-lg">${rolling(formatINR(m.emiBurden))}<span class="muted">/mo</span></div></div>
-          <div class="right"><div class="muted">Remaining</div><div class="tabular strong acc">${formatINR(m.emiRemaining)}</div></div>
-        </div>
-        ${soonest && html`<div class="quote gap-t">🎯 Next freedom: <strong>${soonest.emi.name}</strong> ends <strong>${monthLabel(now, soonest.monthsToFinish)}</strong>, freeing ${formatINR(soonest.emi.monthlyAmount)}/mo</div>`}
-      </section>
       <section class="card pad gap-b">
         <div class="row"><span class="strong">Next 6 months</span><span class="muted">${monthLabel(now, 1)} – ${monthLabel(now, 6)}</span></div>
         ${chart(bars)}

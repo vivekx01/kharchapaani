@@ -4,9 +4,15 @@ KharchaPaani collects nothing. There is no account, server, analytics or adverti
 
 ## Where your data is
 
-Everything you enter is stored in the app's private storage on your phone. Release builds do not have Android's internet permission, so the app cannot send data anywhere. Uninstalling the app deletes its data.
+Everything you enter is stored in the app's private storage on your phone. None of it is sent anywhere. Uninstalling the app deletes its data.
 
 Data leaves the app only when you export a backup and choose where to share it. That file is not encrypted.
+
+## Internet use
+
+The app uses the internet for one thing: asking GitHub for the number of its latest release. It does this once a day when you open the app, and when you tap **Check now** in Settings. The request contains nothing about you, your phone model or your data. As with any website, GitHub sees your IP address and handles it under [its own privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+
+You can turn off the daily check in **Settings → Check for updates daily**. Downloads open in your browser.
 
 ## Permissions
 
@@ -14,6 +20,7 @@ Data leaves the app only when you export a backup and choose where to share it. 
 | ----------- | --------------------------------------------- | ----------------------------------- |
 | Receive SMS | Adding transactions from new bank messages    | When you turn on automatic capture  |
 | Read SMS    | Importing bank messages from the last 30 days | When you tap the import button      |
+| Internet    | Asking GitHub for the latest version number   | Never. Android grants it on install |
 | Vibrate     | Haptic feedback in the Tactile theme          | Never. Android grants it on install |
 
 Both SMS permissions are optional.

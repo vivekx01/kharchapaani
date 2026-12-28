@@ -1,28 +1,45 @@
-import { balanceOf, defaultAccount, addTransaction } from '../core/ledger';
+import {
+  addTransaction,
+  balanceOf,
+  defaultAccount,
+  openLoans,
+  pendingSplits,
+  settleLoan,
+  settleSplit,
+} from '../core/ledger';
 import { ingestSms, ingestStatement } from '../core/ingest';
-import { calculateEmi, payEmi } from '../core/metrics';
+import { calculateEmi, payBill, payEmi, sipValue } from '../core/metrics';
 import { formatINR, round2 } from '../core/money';
 import { parseStatement } from '../core/parse/csv';
 import { parseQuickEntry } from '../core/parse/quick';
 import { splitMessages } from '../core/parse/sms';
-import { app, commit, describe, redraw, today, type Page } from './app';
+import { app, commit, describe, redraw, snapshot, today, undoable, type Page } from './app';
 import { rollDigits, sparks, toast } from './effects';
 import { setHtml } from './html';
 import { renderList } from './pages/expenses';
+import { sipLabel } from './pages/gullak';
 import { finishOnboarding, startDemo } from './pages/onboarding';
 import { closeSheet } from './sheet';
 import { openAccountSheet } from './sheets/account';
 import { openEmiSheet } from './sheets/emi';
+import { openBillSheet, openGoalSheet, openLoanSheet, openSettleLoan } from './sheets/planning';
 import { openReview } from './sheets/review';
 import { eraseAll, openSettings, pickFile, restoreBackup } from './sheets/settings';
 import { openDetail, openTransactionSheet, settle } from './sheets/transaction';
 import { sound } from './sound';
+import { endTour, go, startTour } from './tour';
+import { skipUpdate } from './updates';
+import { nextVibe, say } from './vibes';
 
 export function showPage(page: Page): void {
   app.page = page;
   app.shown = 60;
   redraw(true);
-  document.getElementById('main')!.scrollTop = 0;
+  const main = document.getElementById('main')!;
+  main.scrollTop = 0;
+  main.classList.remove('page-in');
+  void main.offsetWidth; // Restarts the animation.
+  main.classList.add('page-in');
 }
 
 function quickAdd(form: HTMLFormElement): void {
@@ -40,6 +57,7 @@ function quickAdd(form: HTMLFormElement): void {
     named ||
     defaultAccount(app.state);
   if (!account) return;
+  const before = snapshot();
   addTransaction(app.state, {
     title: entry.title,
     amount: entry.amount,
@@ -58,8 +76,8 @@ function quickAdd(form: HTMLFormElement): void {
     }),
   });
   sound.thock();
-  toast(`${formatINR(entry.amount, { paise: true })} • ${entry.title} • ${account.name}`);
   void commit();
+  undoable(`${formatINR(entry.amount, { paise: true })} • ${entry.title} • ${account.name}`, before);
 }
 
 async function importCsv(): Promise<void> {
@@ -69,14 +87,36 @@ async function importCsv(): Promise<void> {
   if (text === null) return;
   const parsed = parseStatement(text);
   if (!parsed) return toast('No date, description and amount columns found in that file');
+  const before = snapshot();
   const result = ingestStatement(app.state, parsed.rows, accountId);
   sound.chord();
-  toast(describe(result) || 'Nothing new in that file');
   void commit();
+  undoable(describe(result) || 'Nothing new in that file', before);
 }
 
 const actions: Record<string, (el: HTMLElement) => unknown> = {
-  page: (el) => (sound.thock(), showPage(el.dataset.page as Page)),
+  page: (el) => {
+    app.expensesTab = el.dataset.tab === 'udhaar' ? 'udhaar' : 'list';
+    showPage(el.dataset.page as Page);
+  },
+  'next-vibe': () => {
+    const { profile } = app.state;
+    profile.vibe = nextVibe(profile.vibe);
+    void commit(false);
+    toast(`${say('pill')} vibe on`);
+  },
+  'toggle-sound': () => {
+    const { profile } = app.state;
+    profile.soundEnabled = !profile.soundEnabled;
+    void commit(false);
+    sound.thock();
+    toast(profile.soundEnabled ? '🔊 Sound on' : '🔇 Muted');
+  },
+  tour: () => startTour(),
+  'tour-next': () => go(1),
+  'tour-back': () => go(-1),
+  'skip-update': () => skipUpdate(),
+  'tour-skip': () => endTour(),
   add: () => openTransactionSheet(),
   settings: () => openSettings(),
   'close-sheet': () => closeSheet(),
@@ -87,9 +127,54 @@ const actions: Record<string, (el: HTMLElement) => unknown> = {
   review: () => openReview(),
   settle: (el) => settle(el.dataset.id!, el),
   'tx-detail': (el) => (sound.tick(), openDetail(el.dataset.id!)),
-  'show-udhaar': () => {
-    app.type = 'udhaar';
-    showPage('expenses');
+  'settle-all': (el) => {
+    const { state } = app;
+    const account = defaultAccount(state);
+    if (!account) return;
+    const before = snapshot();
+    for (const t of pendingSplits(state)) settleSplit(state, t.id, today(), account.id);
+    for (const l of openLoans(state, 'lena')) settleLoan(state, l.id, today(), account.id);
+    sound.chord();
+    sparks(el);
+    void commit();
+    undoable(`${say('settled')} Added to ${account.name}`, before);
+  },
+  'expenses-tab': (el) => {
+    sound.tick();
+    app.expensesTab = el.dataset.value as typeof app.expensesTab;
+    redraw();
+  },
+  'add-bill': () => openBillSheet(),
+  'edit-bill': (el) => openBillSheet(app.state.bills.find((b) => b.id === el.dataset.id)),
+  'pay-bill': (el) => {
+    const before = snapshot();
+    const paid = payBill(app.state, el.dataset.id!, today());
+    if (!paid) return;
+    sound.chord();
+    sparks(el);
+    void commit();
+    undoable(
+      paid.linked
+        ? `Matched to “${paid.tx.title}”, already in your list`
+        : `${paid.tx.title} paid • ${formatINR(paid.tx.amount)}`,
+      before,
+    );
+  },
+  'add-loan': () => openLoanSheet(),
+  'settle-loan': (el) => {
+    const loan = app.state.loans.find((l) => l.id === el.dataset.id);
+    if (loan) openSettleLoan(loan);
+  },
+  'add-goal': () => openGoalSheet(),
+  'edit-goal': (el) => openGoalSheet(app.state.goals.find((g) => g.id === el.dataset.id)),
+  'save-to-goal': (el) => {
+    const goal = app.state.goals.find((g) => g.id === el.dataset.id);
+    if (!goal) return;
+    const before = snapshot();
+    goal.saved = round2(goal.saved + 500);
+    sound.thock();
+    void commit();
+    undoable(`₹500 set aside for ${goal.name}`, before);
   },
   'home-category': (el) => {
     sound.tick();
@@ -109,6 +194,7 @@ const actions: Record<string, (el: HTMLElement) => unknown> = {
     const cash = app.state.accounts.find((a) => a.type === 'cash');
     if (!cash) return;
     const amount = Number(el.dataset.amount);
+    const before = snapshot();
     addTransaction(app.state, {
       title: el.dataset.title!,
       amount,
@@ -121,8 +207,8 @@ const actions: Record<string, (el: HTMLElement) => unknown> = {
       source: 'manual',
     });
     sound.thock();
-    toast(`${formatINR(amount)} • ${el.dataset.title} • Cash`);
     void commit();
+    undoable(`${formatINR(amount)} • ${el.dataset.title} • Cash`, before);
   },
   'toggle-capture': () => {
     app.captureOpen = !app.captureOpen;
@@ -145,24 +231,29 @@ const actions: Record<string, (el: HTMLElement) => unknown> = {
       toAccountId: el.dataset.id,
     }),
   'pay-card': (el) => {
-    const card = app.state.accounts.find((a) => a.id === el.dataset.id)!;
+    const cards = app.state.accounts.filter((a) => a.type === 'credit');
+    const card = el.dataset.id
+      ? cards.find((a) => a.id === el.dataset.id)
+      : (cards.find((a) => balanceOf(app.state, a.id) > 0) ?? cards[0]);
+    if (!card) return toast('Add a credit card first');
     openTransactionSheet({
       mode: 'transfer',
       heading: 'Pay Card Bill',
       title: `${card.name} bill`,
-      amount: balanceOf(app.state, card.id),
+      amount: Math.max(0, balanceOf(app.state, card.id)),
       toAccountId: card.id,
     });
   },
   'add-emi': () => openEmiSheet(),
   'edit-emi': (el) => openEmiSheet(app.state.emis.find((e) => e.id === el.dataset.id)),
   'pay-emi': (el) => {
+    const before = snapshot();
     const paid = payEmi(app.state, el.dataset.id!, today());
     if (!paid) return;
     sound.chord();
     sparks(el);
-    toast(`${paid.title} recorded • ${formatINR(paid.amount)}`);
     void commit();
+    undoable(`${paid.title} recorded • ${formatINR(paid.amount)}`, before);
   },
   'toggle-calculator': () => {
     app.calculatorOpen = !app.calculatorOpen;
@@ -176,13 +267,14 @@ const forms: Record<string, (form: HTMLFormElement) => unknown> = {
   'paste-sms': (form) => {
     const text = (form.elements.namedItem('text') as HTMLTextAreaElement).value;
     const now = Date.now();
+    const before = snapshot();
     const result = ingestSms(
       app.state,
       splitMessages(text).map((t) => ({ text: t, at: now })),
     );
     sound.chord();
-    toast(describe(result) || 'No bank transactions found in that text');
     void commit();
+    undoable(describe(result) || 'No bank transactions found in that text', before);
   },
 };
 
@@ -200,6 +292,13 @@ function updateCalculator(): void {
     `${formatINR(monthly)}/mo • ${formatINR(interest)} interest in total`;
 }
 
+function updateSip(el: HTMLInputElement): void {
+  const key = el.dataset.sip as 'monthly' | 'rate' | 'years';
+  app.state.sip[key] = Number(el.value);
+  document.querySelector(`[data-sip-value=${key}]`)!.textContent = sipLabel(key);
+  document.getElementById('sip-result')!.textContent = `Est. value: ${formatINR(sipValue(app.state.sip))}`;
+}
+
 /** One listener for the whole app, so redrawn markup never needs re-binding. */
 export function bindEvents(root: HTMLElement): void {
   root.addEventListener('click', (e) => {
@@ -207,6 +306,16 @@ export function bindEvents(root: HTMLElement): void {
     if (target.id === 'overlay') return closeSheet();
     const el = target.closest<HTMLElement>('[data-act]');
     if (el) void actions[el.dataset.act!]?.(el);
+  });
+  root.addEventListener('pointerdown', (e) => {
+    const target = e.target as Element;
+    const key = target.closest('.nav-item');
+    if (key) sound.latch([...document.querySelectorAll('.nav-item')].indexOf(key));
+    else if (target.closest('.fab-add')) sound.plunger();
+  });
+  // Dragging a slider updates its figures live. It is saved once, on release.
+  root.addEventListener('change', (e) => {
+    if ((e.target as HTMLElement).dataset.sip) void commit(false);
   });
   root.addEventListener('submit', (e) => {
     const form = e.target as HTMLFormElement;
@@ -220,11 +329,15 @@ export function bindEvents(root: HTMLElement): void {
       app.search = el.value;
       app.shown = 60;
       refreshList();
-    } else if (el.closest('#calculator')) updateCalculator();
+    } else if (el.dataset.sip) updateSip(el);
+    else if (el.closest('#calculator')) updateCalculator();
   });
   root.addEventListener('keydown', (e) => {
     const el = e.target as HTMLElement;
-    if (e.key === 'Escape') closeSheet();
+    if (e.key === 'Escape') {
+      endTour();
+      closeSheet();
+    }
     if ((e.key === 'Enter' || e.key === ' ') && el.getAttribute('role') === 'button') {
       e.preventDefault();
       el.click();

@@ -1,7 +1,7 @@
-import { debitDateInCycle, getCycle, inCycle, type Cycle } from './dates';
-import { addTransaction, emiPayments, getBalances, paidMonths, pendingSplits } from './ledger';
+import { daysBetween, debitDateInCycle, getCycle, inCycle, toISO, type Cycle } from './dates';
+import { addTransaction, emiPayments, getBalances, openLoans, paidMonths, pendingSplits } from './ledger';
 import { round2 } from './money';
-import type { AppState, Emi, ISODate, Transaction } from './types';
+import type { AppState, Bill, Emi, ISODate, Sip, Transaction } from './types';
 
 export interface EmiStatus {
   emi: Emi;
@@ -50,6 +50,85 @@ export function payEmi(state: AppState, emiId: string, today: ISODate): Transact
   });
 }
 
+export interface BillStatus {
+  bill: Bill;
+  paid: boolean;
+  due: ISODate;
+  overdue: boolean;
+}
+
+export function billStatus(state: AppState, bill: Bill, today: ISODate, cycle: Cycle): BillStatus {
+  const paid = state.transactions.some((t) => t.billId === bill.id && inCycle(t.date, cycle));
+  const due = debitDateInCycle(cycle, bill.dueDay);
+  return { bill, paid, due, overdue: !paid && today > due };
+}
+
+/**
+ * Pays this cycle's bill. If the payment is already in the list, for example
+ * from a bank SMS, that entry is linked instead of adding it a second time.
+ */
+export function payBill(
+  state: AppState,
+  billId: string,
+  today: ISODate,
+): { tx: Transaction; linked: boolean } | undefined {
+  const bill = state.bills.find((b) => b.id === billId);
+  if (!bill) return undefined;
+  const cycle = getCycle(today, state.profile.salaryCycleDay);
+  if (billStatus(state, bill, today, cycle).paid) return undefined;
+  const words = bill.name.toLowerCase().match(/[a-z]{3,}/g) ?? [];
+  const existing = state.transactions.find(
+    (t) =>
+      t.type === 'expense' &&
+      !t.billId &&
+      !t.emiId &&
+      !t.split &&
+      t.amount === bill.amount &&
+      inCycle(t.date, cycle) &&
+      (t.category === 'Bills' || words.some((w) => t.title.toLowerCase().includes(w))),
+  );
+  if (existing) {
+    existing.billId = bill.id;
+    return { tx: existing, linked: true };
+  }
+  const tx = addTransaction(state, {
+    title: bill.name,
+    amount: bill.amount,
+    type: 'expense',
+    category: 'Bills',
+    date: today,
+    accountId: bill.accountId,
+    mode: 'UPI',
+    note: '',
+    source: 'manual',
+    billId: bill.id,
+  });
+  return { tx, linked: false };
+}
+
+/** Days since you last chose to spend. Bills and EMIs do not break a streak. */
+export function noSpendStreak(state: AppState, today: ISODate): number {
+  const chosen = state.transactions.filter(
+    (t) =>
+      t.type === 'expense' && !t.billId && t.category !== 'Bills' && t.category !== 'EMI' && t.date <= today,
+  );
+  const started = state.accounts.map((a) => toISO(new Date(a.openedAt)));
+  const since = chosen.length
+    ? chosen
+        .map((t) => t.date)
+        .sort()
+        .at(-1)
+    : started.sort()[0];
+  return since ? Math.max(0, daysBetween(since, today)) : 0;
+}
+
+/** Value of a monthly investment, made at the start of each month. An estimate only. */
+export function sipValue({ monthly, rate, years }: Sip): number {
+  const r = rate / 1200;
+  const n = years * 12;
+  return Math.round(r > 0 ? monthly * ((Math.pow(1 + r, n) - 1) / r) * (1 + r) : monthly * n);
+}
+
 /** What a transaction cost you personally, leaving out what friends owe. */
 export const personalShare = (t: Transaction): number => Math.max(0, t.amount - (t.split?.recoverable ?? 0));
 
@@ -68,9 +147,6 @@ export function computeMetrics(state: AppState, today: ISODate) {
   const income = sum(cycleTx.filter((t) => t.type === 'income').map((t) => t.amount));
   const refunds = sum(cycleTx.filter((t) => t.type === 'refund').map((t) => t.amount));
   const spent = Math.max(0, round2(sum(expenses.map(personalShare)) - refunds));
-  const upiShare = expenses.length
-    ? Math.round((expenses.filter((t) => t.mode === 'UPI').length / expenses.length) * 100)
-    : 0;
 
   const emis = state.emis.map((e) => emiStatus(state, e, today, cycle));
   const activeEmis = emis.filter((e) => e.remaining > 0);
@@ -80,24 +156,37 @@ export function computeMetrics(state: AppState, today: ISODate) {
   const emiUnpaid = sum(activeEmis.filter((e) => !e.paidThisCycle).map((e) => e.emi.monthlyAmount));
 
   const pending = pendingSplits(state);
-  const available = income > 0 ? income : state.profile.monthlyBudget;
-  const safeToSpend = Math.max(0, round2(available - spent - emiUnpaid));
+  const recoverable = sum(pending.map((t) => t.split?.recoverable ?? 0));
+  const bills = state.bills.map((b) => billStatus(state, b, today, cycle));
+  const billsUnpaid = sum(bills.filter((b) => !b.paid).map((b) => b.bill.amount));
+  const lena = round2(recoverable + sum(openLoans(state, 'lena').map((l) => l.amount)));
+  const dena = sum(openLoans(state, 'dena').map((l) => l.amount));
+  const gullak = sum(state.goals.map((g) => g.saved));
+  const net = round2(liquid - cardDues);
+  // Everything already promised comes off first. Money owed to you is not counted until it arrives.
+  const safeToSpend = Math.max(0, round2(net - billsUnpaid - emiUnpaid - dena - gullak));
+  const savingsRate =
+    income > 0 ? Math.max(0, Math.round(((income - spent - emiUnpaid - billsUnpaid) / income) * 100)) : 0;
 
   return {
     cycle,
     balances,
     liquid,
     cardDues,
-    net: round2(liquid - cardDues),
+    net,
     income,
     spent,
-    upiShare,
     emis,
     activeEmis,
     emiBurden,
     emiRemaining,
     pending,
-    recoverable: sum(pending.map((t) => t.split?.recoverable ?? 0)),
+    bills,
+    billsUnpaid,
+    lena,
+    dena,
+    gullak,
+    savingsRate,
     safeToSpend,
     dailySafe: Math.floor(safeToSpend / cycle.daysLeft),
   };

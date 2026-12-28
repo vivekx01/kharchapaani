@@ -19,3 +19,27 @@ export function parseAmount(raw: string | undefined): number | null {
   if (!/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return null;
   return round2(Number(s));
 }
+
+/**
+ * Works out a typed sum such as "120+45*2". Returns null if it is not one.
+ * Multiplication and division come first, as on any calculator.
+ */
+export function evaluate(expression: string): number | null {
+  const s = expression
+    .replace(/[\s,₹]/g, '')
+    .replace(/×/g, '*')
+    .replace(/÷/g, '/')
+    .replace(/−/g, '-');
+  if (!/^(\d+\.?\d*|\.\d+)([-+*/](\d+\.?\d*|\.\d+))*$/.test(s)) return null;
+  const numbers = s.split(/[-+*/]/).map(Number);
+  const operators = s.match(/[-+*/]/g) ?? [];
+  const terms = [numbers[0]!];
+  operators.forEach((op, i) => {
+    const n = numbers[i + 1]!;
+    if (op === '*') terms.push(terms.pop()! * n);
+    else if (op === '/') terms.push(terms.pop()! / n);
+    else terms.push(op === '-' ? -n : n);
+  });
+  const total = round2(terms.reduce((a, b) => a + b, 0));
+  return Number.isFinite(total) ? total : null;
+}

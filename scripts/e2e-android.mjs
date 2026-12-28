@@ -82,6 +82,11 @@ async function shot(name) {
 const balance = `document.querySelector('.hero-amount-display .odo-wrap')?.getAttribute('aria-label')`;
 const expectBalance = (web, value) =>
   until(`balance ${value}`, async () => (await web.run(balance)) === value);
+const skipTour = async (web) => {
+  await until('tour', () => web.run(`!!document.querySelector('[data-act=tour-skip]')`));
+  await web.run(`document.querySelector('[data-act=tour-skip]').click()`);
+  await until('tour to close', () => web.run(`!document.querySelector('.tour.open')`));
+};
 const sms = (text) => adb('emu', 'sms', 'send', '5550100', text);
 const step = (name) => console.log(`✓ ${name}`);
 
@@ -98,6 +103,7 @@ await web.run(`(() => {
   f.requestSubmit();
 })()`);
 await expectBalance(web, '₹10,500');
+await skipTour(web);
 step('onboarding saves accounts');
 
 adb('shell', 'pm', 'grant', APP, 'android.permission.RECEIVE_SMS');
@@ -123,8 +129,9 @@ await shot('2-home');
 web.close();
 adb('shell', 'input', 'keyevent', 'HOME');
 await sleep(2000);
-adb('shell', 'am', 'kill', APP);
 await until('app to stop', () => {
+  // Android ignores this until the app has fully moved to the background.
+  adb('shell', 'am', 'kill', APP);
   try {
     return adb('shell', 'pidof', APP) === '';
   } catch {
@@ -158,10 +165,11 @@ launch();
 web = await connect();
 await web.run(`document.querySelector('[data-act=demo]').click()`);
 await expectBalance(web, '₹2,01,270');
+await skipTour(web);
 step('sample data loads');
 await sleep(1500);
 await shot('home');
-for (const page of ['expenses', 'banks', 'emis']) {
+for (const page of ['expenses', 'banks', 'emis', 'gullak']) {
   await web.run(`document.querySelector('[data-page=${page}]').click()`);
   await sleep(1200);
   await shot(page);
@@ -174,5 +182,40 @@ await shot('settings');
 await web.run(`document.querySelector('[data-act=close-sheet]').click()`);
 await sleep(1000);
 await shot('tactile');
+
+await web.run(`document.querySelector('[data-act=settings]').click()`);
+await web.run(`document.querySelector('#check-updates').click()`);
+const answer = await until('update check', () =>
+  web.run(
+    `document.querySelector('#toasts')?.textContent.match(/latest version|is available|Could not check/)?.[0]`,
+  ),
+);
+// GitHub limits anonymous requests, and CI machines share addresses.
+if (answer === 'Could not check') console.warn('::warning::GitHub did not answer the update check');
+else step(`the update check reaches GitHub (${answer})`);
+const leaked = await web.run(
+  `fetch('https://api.github.com/zen', { mode: 'no-cors' }).then(() => true, () => false)`,
+);
+if (leaked) throw new Error('The web view reached the internet');
+step('the web view itself has no internet access');
+// The same kind of link as the Download button, which only shows when there is an update.
+await web.run(`(() => {
+  const a = Object.assign(document.createElement('a'), {
+    href: 'https://github.com/vivekx01/kharchapaani/releases/latest', target: '_blank', rel: 'noopener',
+  });
+  document.body.append(a);
+  a.click();
+})()`);
+await until(
+  'browser to open',
+  () => !/ResumedActivity:.*kharchapaani/.test(adb('shell', 'dumpsys', 'activity', 'activities')),
+);
+step('download links open outside the app');
 web.close();
+
+// Not a failure, because emulators without a GPU can be this slow by themselves.
+const freezes = adb('logcat', '-d')
+  .split('\n')
+  .filter((l) => /ANR in|Reason: Input dispatching/.test(l));
+if (freezes.length) console.warn(`::warning::Android reported a freeze: ${freezes.join(' | ')}`);
 console.log('All emulator checks passed');

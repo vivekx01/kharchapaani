@@ -1,6 +1,6 @@
 {
   "name": "kharchapaani",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "A private, offline expense tracker for India, with UPI, EMIs, splits and automatic bank SMS capture.",
   "license": "MIT",
@@ -35,10 +35,7 @@
     "@capacitor/filesystem": "^9.0.0",
     "@capacitor/share": "^9.0.3",
     "@fontsource-variable/bricolage-grotesque": "^6.0.1",
-    "@fontsource-variable/inter": "^6.0.1",
-    "@fontsource-variable/jetbrains-mono": "^6.0.1",
-    "@fontsource-variable/plus-jakarta-sans": "^6.0.1",
-    "@fontsource-variable/space-grotesk": "^6.0.1"
+    "@fontsource-variable/plus-jakarta-sans": "^6.0.1"
   },
   "devDependencies": {
     "@capacitor/cli": "^9.2.1",

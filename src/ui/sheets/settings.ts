@@ -2,7 +2,7 @@ import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { exportBackup, importBackup } from '../../core/backup';
 import { emptyState } from '../../core/demo';
-import type { AppState, Theme } from '../../core/types';
+import { LEDS, VIBES, type AppState, type Led, type Theme, type Vibe } from '../../core/types';
 import { isNative, Native } from '../../store/native';
 import { app, commit, drainSms, importInbox, redraw, replaceState, today } from '../app';
 import { toast } from '../effects';
@@ -19,6 +19,8 @@ import {
   openSheet,
 } from '../sheet';
 import { sound } from '../sound';
+import { checkNow } from '../updates';
+import { say } from '../vibes';
 
 export const pickFile = (accept: string): Promise<string | null> =>
   new Promise((resolve) => {
@@ -106,7 +108,15 @@ export async function eraseAll(): Promise<void> {
   const fresh = emptyState();
   await replaceState({
     ...fresh,
-    profile: { ...fresh.profile, theme: profile.theme, soundEnabled: profile.soundEnabled },
+    profile: {
+      ...fresh.profile,
+      theme: profile.theme,
+      led: profile.led,
+      vibe: profile.vibe,
+      tourSeen: profile.tourSeen,
+      soundEnabled: profile.soundEnabled,
+      checkUpdates: profile.checkUpdates,
+    },
   });
 }
 
@@ -119,7 +129,7 @@ function explainSms(): Promise<boolean> {
         <div class="muted gap-b" style="font-size:13.5px">
           <p>KharchaPaani can add transactions from your bank's SMS as they arrive, even while it is closed.</p>
           <p class="gap-t"><strong>What it reads:</strong> new messages from bank senders that report a transaction. OTPs and personal messages are discarded straight away.</p>
-          <p class="gap-t"><strong>Where it goes:</strong> nowhere. The app has no internet permission, so your messages cannot leave this phone.</p>
+          <p class="gap-t"><strong>Where it goes:</strong> nowhere. Messages are read and kept on this phone. The app uses the internet only to ask GitHub for its latest version number.</p>
           <p class="gap-t">Android will now ask for SMS access. You can turn this off at any time.</p>
         </div>
         <div class="grid-2"><button class="btn btn-ghost" data-act="close-sheet">Not now</button><button class="btn btn-primary" id="ok">Continue</button></div>`,
@@ -168,15 +178,24 @@ export function openSettings(): void {
 
       <h3 class="label muted gap-b">Theme</h3>
       <div class="skin-grid">
-        ${theme('amoled', 'AMOLED Glass', 'Black & emerald', 'background:#05140A;color:#7CFF9E')}
-        ${theme('tactile', 'Tactile', 'Chunky, with sound', 'background:#17171B;color:#FF5400')}
+        ${theme('amoled', 'AMOLED Glass', 'Black & emerald', 'background:#0a120d;color:#7ef294')}
+        ${theme('tactile', 'Tactile', 'Keys, LEDs & sound', 'background:#1b1b22;color:rgb(var(--led))')}
       </div>
       ${
         profile.theme === 'tactile' &&
         html`
+        <div class="led-row gap-b" role="group" aria-label="LED colour">
+          ${LEDS.map((l) => html`<button class="led-swatch ${profile.led === l ? 'selected' : ''}" data-led-id="${l}" data-led="${l}" aria-pressed="${String(profile.led === l)}">${l}</button>`)}
+        </div>
         <div class="toggle-row"><span id="sound-label">Sound & haptics</span>
           <button class="switch ${profile.soundEnabled ? 'on' : ''}" id="sound" role="switch" aria-checked="${String(profile.soundEnabled)}" aria-labelledby="sound-label"></button></div>`
       }
+
+      <h3 class="label muted gap-b">Slang pack</h3>
+      <div class="wrap gap-b">
+        ${VIBES.map((v) => html`<button class="cat-pill ${profile.vibe === v ? 'active' : ''}" data-vibe-id="${v}" aria-pressed="${String(profile.vibe === v)}">${say('pill', v)}</button>`)}
+      </div>
+      <button class="btn btn-ghost wide gap-b" data-act="tour">🎯 Replay the app tour</button>
 
       ${
         isNative &&
@@ -194,6 +213,15 @@ export function openSettings(): void {
         <button class="btn btn-ghost" data-act="restore">Restore backup</button>
       </div>
       <button class="btn btn-danger-soft wide gap-b" data-act="erase">${demoMode ? 'Leave demo and start fresh' : 'Erase all data'}</button>
+      ${
+        isNative &&
+        html`
+        <h3 class="label muted gap-b">Updates</h3>
+        <div class="toggle-row"><span id="updates-label">Check for updates daily</span>
+          <button class="switch ${profile.checkUpdates ? 'on' : ''}" id="updates" role="switch" aria-checked="${String(profile.checkUpdates)}" aria-labelledby="updates-label"></button></div>
+        <button class="btn btn-ghost wide gap-b" id="check-updates">Check now</button>
+        <p class="muted gap-b">This asks GitHub for the latest version number. It is the only thing the app uses the internet for.</p>`
+      }
       <p class="muted" style="text-align:center">KharchaPaani ${__APP_VERSION__} • MIT licensed<br />Your data stays on this phone. Back it up now and then.</p>`,
   );
   const form = sheet.querySelector('form')!;
@@ -211,7 +239,16 @@ export function openSettings(): void {
     b.onclick = () => {
       profile.theme = b.dataset.themeId as Theme;
       void commit();
-      sound.clack();
+      sound.thock();
+      openSettings();
+    };
+  });
+  sheet.querySelectorAll<HTMLElement>('[data-led-id],[data-vibe-id]').forEach((b) => {
+    b.onclick = () => {
+      if (b.dataset.ledId) profile.led = b.dataset.ledId as Led;
+      else profile.vibe = b.dataset.vibeId as Vibe;
+      void commit(false);
+      sound.thock();
       openSettings();
     };
   });
@@ -227,9 +264,15 @@ export function openSettings(): void {
   on('#sound', () => {
     profile.soundEnabled = !profile.soundEnabled;
     void commit(false);
-    sound.clack();
+    sound.thock();
     openSettings();
   });
+  on('#updates', () => {
+    profile.checkUpdates = !profile.checkUpdates;
+    void commit(false);
+    openSettings();
+  });
+  on('#check-updates', checkNow);
   on('#sms', toggleSms);
   on('#inbox', async () => {
     closeSheet();

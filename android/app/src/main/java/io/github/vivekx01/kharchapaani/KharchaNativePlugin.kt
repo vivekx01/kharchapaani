@@ -12,6 +12,7 @@ import com.getcapacitor.annotation.CapacitorPlugin
 import com.getcapacitor.annotation.Permission
 import com.getcapacitor.annotation.PermissionCallback
 import java.lang.ref.WeakReference
+import kotlin.concurrent.thread
 import org.json.JSONObject
 
 /** The bridge declared in `src/store/native.ts`. */
@@ -123,6 +124,12 @@ class KharchaNativePlugin : Plugin() {
             }
         }
         call.resolve(messages(found).put("granted", true))
+    }
+
+    /** On its own thread, so a slow connection cannot hold up saving. */
+    @PluginMethod
+    fun latestVersion(call: PluginCall) {
+        thread { call.attempt { call.resolve(JSObject().put("version", UpdateCheck.latestVersion())) } }
     }
 
     private fun messages(list: List<QueuedSms>): JSObject {

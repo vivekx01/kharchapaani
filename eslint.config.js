@@ -23,6 +23,14 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // The internet is used only by UpdateCheck.kt.
+    files: ['src/**/*.ts'],
+    rules: {
+      'no-restricted-globals': ['error', 'fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource'],
+      'no-restricted-imports': ['error', { name: '@capacitor/core', importNames: ['CapacitorHttp'] }],
+    },
+  },
   { files: ['tests/**'], rules: { 'no-restricted-syntax': 'off' } },
   {
     files: ['scripts/**/*.mjs'],

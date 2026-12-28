@@ -4,6 +4,8 @@ import type { Account } from '../../core/types';
 import { app, today } from '../app';
 import { rolling } from '../effects';
 import { html, type Html } from '../html';
+import { say } from '../vibes';
+import { pageHeader } from './header';
 
 const ordinal = (n: number) => {
   const teen = n % 100 >= 11 && n % 100 <= 13;
@@ -45,12 +47,10 @@ export function renderBanks(): Html {
     html`<div class="section-header section-gap"><h2 class="section-title sub-title">${title}</h2></div>${list.map(view)}`;
 
   return html`
-    <div class="section-header gap-b">
-      <div>
-        <h1 class="section-title page-title">Bank Accounts</h1>
-        <div class="muted">Savings, credit cards, wallets & cash</div>
-      </div>
-      <button class="btn btn-primary btn-sm" data-act="add-account">+ Add</button>
+    ${pageHeader(say('banksTitle'), say('banksSub'))}
+    <div class="grid-2 gap-b" data-tour="bank-actions">
+      <button class="btn btn-primary" data-act="pay-card">💳 ${say('payCard')}</button>
+      <button class="btn btn-ghost" data-act="transfer">🔁 Transfer</button>
     </div>
 
     <section class="card pad">
@@ -58,7 +58,7 @@ export function renderBanks(): Html {
         <div><div class="muted">Total Liquid</div><div class="hero-num fig pos">${rolling(formatINR(m.liquid))}</div></div>
         <div class="right"><div class="muted">Credit Card Dues</div><div class="hero-num fig neg">${rolling(formatINR(m.cardDues))}</div></div>
       </div>
-      ${app.state.accounts.length > 1 && html`<button class="btn btn-ghost wide" data-act="transfer">⇄ Transfer Between Accounts</button>`}
+      <button class="btn btn-ghost wide" data-act="add-account">+ Add Account</button>
     </section>
 
     ${section('Savings Accounts', of('savings'), plain)}
@@ -67,7 +67,7 @@ export function renderBanks(): Html {
       return html`
         <div class="card bank-card">
           <div data-act="edit-account" data-id="${a.id}" role="button" tabindex="0">${head(a, balance(a), html`<div class="muted">${a.limit ? `Limit ${formatINR(a.limit)}` : ''}</div>`)}</div>
-          <div class="progress-track gap-t"><div class="progress-fill ${used > 70 ? 'danger' : used > 40 ? 'warn' : ''}" style="width:${Math.min(100, used)}%"></div></div>
+          <div class="progress-track gap-t"><div class="progress-fill ${used > 70 ? 'danger' : used > 30 ? 'warn' : ''}" style="width:${Math.min(100, used)}%"></div></div>
           <div class="row gap-t">
             <span class="muted">${a.limit ? `${used}% used • ` : ''}Bill ${ordinal(a.billDay ?? 15)} • Due ${ordinal(a.dueDay ?? 5)}</span>
             ${balance(a) > 0 && html`<button class="btn btn-primary btn-sm" data-act="pay-card" data-id="${a.id}">Pay Bill</button>`}

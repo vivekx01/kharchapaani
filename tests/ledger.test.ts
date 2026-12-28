@@ -5,6 +5,10 @@ import {
   balanceOf,
   deleteEmi,
   deleteTransaction,
+  addLoan,
+  deleteBill,
+  deleteLoan,
+  settleLoan,
   getBalances,
   paidMonths,
   pendingSplits,
@@ -12,8 +16,17 @@ import {
   settleSplit,
   updateTransaction,
 } from '../src/core/ledger';
-import { calculateEmi, computeMetrics, emiForecast, payEmi } from '../src/core/metrics';
-import { formatINR, parseAmount } from '../src/core/money';
+import {
+  calculateEmi,
+  computeMetrics,
+  emiForecast,
+  noSpendStreak,
+  payBill,
+  payEmi,
+  sipValue,
+} from '../src/core/metrics';
+import { exportBackup, importBackup } from '../src/core/backup';
+import { evaluate, formatINR, parseAmount } from '../src/core/money';
 import type { AppState, TxDraft, TxType } from '../src/core/types';
 import { draft, testState, TODAY } from './helpers';
 
@@ -138,12 +151,15 @@ describe('metrics', () => {
       cardDues: 14280,
       income: 112000,
       spent: 32781,
-      safeToSpend: 69169,
+      safeToSpend: 127870,
       emiBurden: 18383,
       emiRemaining: 108232,
-      recoverable: 1800,
+      lena: 2300,
+      dena: 400,
+      billsUnpaid: 2450,
+      gullak: 60500,
     });
-    expect(m.dailySafe).toBe(17292);
+    expect(m.dailySafe).toBe(31967);
   });
 
   it('keeps the demo balances on any day of the year', () => {
@@ -184,10 +200,18 @@ describe('metrics', () => {
     expect(computeMetrics(s, TODAY).net).toBe(net);
   });
 
-  it('falls back to the budget before any income arrives', () => {
+  it('takes everything already promised off Safe to Spend, and never goes below zero', () => {
     const s = testState();
-    addTransaction(s, draft({ amount: 1000 }));
-    expect(computeMetrics(s, TODAY).safeToSpend).toBe(39000);
+    expect(computeMetrics(s, TODAY).safeToSpend).toBe(146000);
+    s.goals.push({ id: 'g', name: 'Goa', target: 9000, saved: 6000, createdAt: 0 });
+    addLoan(s, { person: 'A', direction: 'dena', amount: 500, note: '' }, TODAY);
+    addLoan(s, { person: 'B', direction: 'lena', amount: 900, note: '' }, TODAY);
+    s.bills.push({ id: 'b', name: 'Wi-Fi', amount: 1000, dueDay: 10, accountId: 'hdfc', createdAt: 0 });
+    expect(computeMetrics(s, TODAY).safeToSpend).toBe(138500);
+    payBill(s, 'b', TODAY);
+    expect(computeMetrics(s, TODAY).safeToSpend).toBe(138500);
+    s.goals[0]!.saved = 999999;
+    expect(computeMetrics(s, TODAY).safeToSpend).toBe(0);
   });
 
   it('calculates EMIs', () => {
@@ -204,4 +228,120 @@ it('formats and reads rupees', () => {
   expect(parseAmount('1,42,310.50')).toBe(142310.5);
   expect(parseAmount('12abc')).toBeNull();
   expect(parseAmount('')).toBeNull();
+});
+
+it('works out typed sums without running them as code', () => {
+  expect(evaluate('120+45×2')).toBe(210);
+  expect(evaluate('1,000 − 250 ÷ 2')).toBe(875);
+  expect(evaluate('0.1+0.2')).toBe(0.3);
+  for (const bad of ['', '5+', '5/0', '--5', 'alert(1)', '2**9']) expect(evaluate(bad)).toBeNull();
+});
+
+describe('bills', () => {
+  const withBill = () => {
+    const s = testState();
+    s.bills.push({
+      id: 'b',
+      name: 'Jio Fiber',
+      amount: 1178,
+      dueDay: 5,
+      accountId: 'hdfc',
+      createdAt: 0,
+    });
+    return s;
+  };
+  const status = (s: AppState, day = TODAY) => computeMetrics(s, day).bills[0]!;
+
+  it('pays once per cycle and reopens when the payment is deleted', () => {
+    const s = withBill();
+    expect(status(s)).toMatchObject({ paid: false, overdue: true, due: '2026-12-05' });
+    const paid = payBill(s, 'b', TODAY)!;
+    expect(paid.linked).toBe(false);
+    expect(balanceOf(s, 'hdfc')).toBe(100000 - 1178);
+    expect(payBill(s, 'b', TODAY)).toBeUndefined();
+    expect(status(s, '2027-01-02')).toMatchObject({ paid: false, overdue: false });
+    deleteTransaction(s, paid.tx.id);
+    expect(status(s).paid).toBe(false);
+  });
+
+  it('links a payment already in the list instead of counting it twice', () => {
+    const s = withBill();
+    addTransaction(s, draft({ title: 'Lunch', amount: 1178 }));
+    const sms = addTransaction(s, draft({ title: 'JIO PAYMENTS', amount: 1178 }));
+    expect(payBill(s, 'b', TODAY)).toMatchObject({ linked: true, tx: { id: sms.id } });
+    expect(s.transactions).toHaveLength(2);
+  });
+
+  it('keeps past payments when a bill is removed', () => {
+    const s = withBill();
+    payBill(s, 'b', TODAY);
+    deleteBill(s, 'b');
+    expect(s.transactions).toHaveLength(1);
+    expect(s.transactions[0]!.billId).toBeUndefined();
+  });
+});
+
+describe('udhaar', () => {
+  it.each([
+    ['lena', 99500],
+    ['dena', 100500],
+  ] as const)('moves %s money out and back', (direction, after) => {
+    const s = testState();
+    const loan = addLoan(s, { person: 'Priya', direction, amount: 500, note: '' }, TODAY, 'hdfc');
+    expect(balanceOf(s, 'hdfc')).toBe(after);
+    expect(settleLoan(s, loan.id, TODAY, 'hdfc')).toBe(true);
+    expect(settleLoan(s, loan.id, TODAY, 'hdfc')).toBe(false);
+    expect(balanceOf(s, 'hdfc')).toBe(100000);
+    expect(computeMetrics(s, TODAY)).toMatchObject({ income: 0, spent: 0, lena: 0, dena: 0 });
+    deleteTransaction(s, s.transactions.at(-1)!.id);
+    expect(loan.settledOn).toBeUndefined();
+    deleteLoan(s, loan.id);
+    expect(s.transactions).toHaveLength(1);
+  });
+
+  it('can be noted without touching any balance', () => {
+    const s = testState();
+    const loan = addLoan(s, { person: 'Priya', direction: 'lena', amount: 500, note: '' }, TODAY);
+    settleLoan(s, loan.id, TODAY);
+    expect(s.transactions).toHaveLength(0);
+  });
+});
+
+it('counts days since the last chosen spend', () => {
+  const s = testState();
+  expect(noSpendStreak(s, TODAY)).toBe(27);
+  addTransaction(s, draft({ date: '2026-12-25' }));
+  addTransaction(s, draft({ date: '2026-12-27', category: 'Bills' }));
+  expect(noSpendStreak(s, TODAY)).toBe(3);
+});
+
+it('estimates a SIP', () => {
+  expect(sipValue({ monthly: 10000, rate: 12, years: 10 })).toBe(2323391);
+  expect(sipValue({ monthly: 1000, rate: 0, years: 2 })).toBe(24000);
+});
+
+describe('backups', () => {
+  it('keeps bills, udhaar, goals and preferences', () => {
+    const s = demoState(TODAY);
+    s.profile.vibe = 'marathi';
+    s.profile.led = 'cyan';
+    s.sip.monthly = 2500;
+    const back = importBackup(exportBackup(s));
+    for (const key of ['bills', 'loans', 'goals', 'sip'] as const) expect(back[key]).toEqual(s[key]);
+    expect(back.profile).toMatchObject({ vibe: 'marathi', led: 'cyan' });
+    expect(snapshot(back)).toEqual(snapshot(s));
+  });
+
+  it('reads a version 0.1.0 backup, which has none of them', () => {
+    const file = JSON.parse(exportBackup(testState())) as {
+      version: number;
+      state: Record<string, unknown> & { profile: Record<string, unknown> };
+    };
+    file.version = 1;
+    for (const key of ['bills', 'loans', 'goals', 'sip']) delete file.state[key];
+    for (const key of ['led', 'vibe', 'tourSeen']) delete file.state.profile[key];
+    const back = importBackup(JSON.stringify(file));
+    expect(back).toMatchObject({ bills: [], loans: [], goals: [], profile: { led: 'orange' } });
+    expect(snapshot(back)).toEqual(snapshot(testState()));
+  });
 });

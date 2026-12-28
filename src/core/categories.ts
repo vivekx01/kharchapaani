@@ -1,17 +1,18 @@
 export const CATEGORIES = [
-  { id: 'Food', icon: '🍽️' },
+  { id: 'Food', icon: '🍴' },
   { id: 'UPI/Transfers', icon: '⚡' },
-  { id: 'Transport', icon: '🚇' },
+  { id: 'Transport', icon: '🚕' },
   { id: 'Shopping', icon: '🛍️' },
   { id: 'Bills', icon: '💡' },
   { id: 'Entertainment', icon: '🎬' },
-  { id: 'Health', icon: '🏥' },
+  { id: 'Health', icon: '💊' },
   { id: 'Cash', icon: '💵' },
   { id: 'EMI', icon: '📅' },
   { id: 'Income', icon: '💰' },
 ] as const;
 
-export const categoryIcon = (id: string): string => CATEGORIES.find((c) => c.id === id)?.icon ?? '💳';
+export const categoryIcon = (id: string): string =>
+  (id === 'Udhaar' ? '🤝' : CATEGORIES.find((c) => c.id === id)?.icon) ?? '💳';
 
 /**
  * First match wins. Every pattern starts at a word boundary so that "ola" does
