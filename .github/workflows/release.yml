@@ -24,8 +24,8 @@ jobs:
         run: |
           version="$(jq -r .version package.json)"
           [[ "$GITHUB_REF_NAME" == "v$version" ]] || { echo "::error::Tag $GITHUB_REF_NAME does not match package.json $version"; exit 1; }
-          awk -v v="$version" '$0 ~ "^## \\[" v "\\]" {on=1; next} /^## \[|^\[/ {on=0} on' CHANGELOG.md > notes.md
-          grep -q '[^[:space:]]' notes.md || { echo "::error::CHANGELOG.md has no entry for $version"; exit 1; }
+          awk -v v="$version" '$0 ~ "^## \\[" v "\\]" {on=1; next} /^## \[|^\[/ {on=0} on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md" || { echo "::error::CHANGELOG.md has no entry for $version"; exit 1; }
           echo "VERSION=$version" >> "$GITHUB_ENV"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -62,4 +62,4 @@ jobs:
           # Versions below 1.0 stay marked as pre-releases.
           flags=(); [[ "$VERSION" == 0.* || "$VERSION" == *-* ]] && flags+=(--prerelease)
           gh release create "$GITHUB_REF_NAME" release/* --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "KharchaPaani $VERSION" --notes-file notes.md "${flags[@]}"
+            --title "KharchaPaani $VERSION" --notes-file "$RUNNER_TEMP/notes.md" "${flags[@]}"
