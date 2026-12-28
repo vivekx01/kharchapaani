@@ -1,0 +1,96 @@
+/* ==========================================================================
+   THEME A (DEFAULT): AMOLED EMERALD GLASS
+   ========================================================================== */
+:root {
+  --bg-canvas: #000000;
+  --bg-shell-glow: radial-gradient(circle at 50% -10%, rgba(78, 232, 124, 0.26), rgba(16, 185, 129, 0.06) 38%, #000000 72%);
+  --surface-card: rgba(16, 26, 20, 0.72);
+  --surface-card-strong: rgba(11, 19, 14, 0.88);
+  --surface-input: rgba(8, 15, 11, 0.84);
+  --border-card: rgba(124, 255, 158, 0.14);
+  --border-card-hover: rgba(124, 255, 158, 0.32);
+  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 8px 28px rgba(0, 0, 0, 0.45);
+  --shadow-card-press: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 4px 12px rgba(0, 0, 0, 0.45);
+
+  --accent: #7CFF9E;
+  --accent-2: #4EE87C;
+  --accent-deep: #34D066;
+  --text-on-accent: #05140A;
+
+  --text-primary: #F5FBF6;
+  --text-secondary: #98ABA0;
+  --text-muted: #65786D;
+
+  --positive: #7CFF9E;
+  --negative: #F87171;
+  --warning: #FBBF24;
+  --info: #60A5FA;
+
+  --hero-bg: linear-gradient(145deg, #7CFF9E 0%, #4EE87C 55%, #34D066 100%);
+  --hero-text: #05140A;
+  --hero-border: rgba(255, 255, 255, 0.35);
+  --hero-shadow: 0 14px 40px rgba(78, 232, 124, 0.22), inset 0 1px 1px rgba(255, 255, 255, 0.65);
+
+  --radius-xl: 26px;
+  --radius-lg: 22px;
+  --radius-md: 18px;
+  --radius-sm: 12px;
+  --radius-pill: 9999px;
+
+  --font-display: 'Plus Jakarta Sans Variable', 'Inter Variable', -apple-system, sans-serif;
+  --font-body: 'Inter Variable', -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', monospace;
+}
+
+/* ==========================================================================
+   THEME B: TACTILE
+   ========================================================================== */
+[data-theme="tactile"] {
+  --bg-canvas: #0A0A0C;
+  --bg-shell-glow: radial-gradient(circle at 50% -12%, rgba(255, 84, 0, 0.14), rgba(202, 255, 51, 0.03) 34%, #0A0A0C 72%);
+  --surface-card: #17171B;
+  --surface-card-strong: #131317;
+  --surface-input: #0F0F13;
+  --border-card: #2A2A32;
+  --border-card-hover: #3F3F4B;
+  --shadow-card: inset 0 1px 0 #26262C, 0 6px 0 #050507, 0 14px 28px rgba(0, 0, 0, 0.65);
+  --shadow-card-press: inset 0 1px 0 #26262C, 0 1px 0 #050507, 0 4px 10px rgba(0, 0, 0, 0.65);
+
+  --accent: #FF5400;
+  --accent-2: #FF7029;
+  --accent-deep: #D94300;
+  --text-on-accent: #0A0A0C;
+
+  --text-primary: #F5F3EC;
+  --text-secondary: #9C9991;
+  --text-muted: #696762;
+
+  --positive: #CAFF33;
+  --negative: #FF3B30;
+  --warning: #FFB800;
+  --info: #5AC8FA;
+
+  --hero-bg: linear-gradient(155deg, #212127 0%, #16161A 55%, #111114 100%);
+  --hero-text: #F5F3EC;
+  --hero-border: #32323B;
+  --hero-shadow: inset 0 1px 0 #383842, 0 8px 0 #050507, 0 20px 40px rgba(0, 0, 0, 0.78);
+
+  --font-display: 'Bricolage Grotesque Variable', 'Space Grotesk Variable', sans-serif;
+  --font-body: 'Space Grotesk Variable', 'Inter Variable', sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  height: 100%;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+::-webkit-scrollbar { width: 0; height: 0; display: none; }
+* { scrollbar-width: none; }
+
+.tabular { font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }

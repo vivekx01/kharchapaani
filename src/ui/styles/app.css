@@ -1,0 +1,68 @@
+/* ==========================================================================
+   ADDITIONS TO THE BASE DESIGN: LAYOUT HELPERS, SHEETS, ONBOARDING, A11Y
+   ========================================================================== */
+button, input, select, textarea { font: inherit; }
+button { color: inherit; }
+.cat-pill, .cash-chip, .link-accent { font-family: var(--font-body); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[role="dialog"]:focus-visible, .form-bare:focus-visible, .amount-big-input:focus-visible { outline: none; }
+.form-block:focus-within { border-color: var(--accent); }
+/* Number spinners add clutter and shift the centred amount. */
+input[type='number'] { appearance: textfield; }
+input::-webkit-inner-spin-button, input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+input[type='date'] { color-scheme: dark; }
+select option { background: #101412; color: #F5FBF6; }
+
+.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.row-start { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7px; }
+.grid-2 > *, .grid-3 > * { min-width: 0; }
+.right { text-align: right; }
+.grow { flex: 1; min-width: 0; }
+.wide { width: 100%; }
+.pad { padding: 14px; }
+.gap-b { margin-bottom: 12px; }
+.gap-t { margin-top: 10px; }
+.muted { color: var(--text-secondary); font-size: 12px; line-height: 1.5; }
+.strong { font-family: var(--font-display); font-weight: 800; }
+.pos { color: var(--positive); }
+.neg { color: var(--negative); }
+.inf { color: var(--info); }
+.acc { color: var(--accent); }
+.btn-sm { padding: 8px 13px; font-size: 12px; }
+.btn-lg { width: 100%; padding: 14px; font-size: 15px; }
+.fig { font-size: 23px; }
+.fig-lg { font-size: 28px; }
+.page-title { font-size: 21px; }
+.sub-title { font-size: 15px; }
+.section-gap { margin-top: 14px; }
+.wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+.truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bank-card, .emi-card, .tx-card { width: 100%; color: inherit; text-align: left; }
+button.bank-card { display: block; cursor: pointer; }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.sheet-title { font-family: var(--font-display); font-weight: 800; font-size: 17px; }
+.sheet-bottom, .sheet-full { padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px)); }
+.quote {
+  padding: 9px 11px; border-radius: 12px; background: rgba(255, 255, 255, 0.05);
+  font-size: 12px; line-height: 1.5; color: var(--text-secondary); overflow-wrap: anywhere; white-space: pre-line;
+}
+.review-strip { background: rgba(251, 191, 36, 0.10); border-color: rgba(251, 191, 36, 0.32); }
+.review-strip .label { color: var(--warning); }
+.label { font-size: 11.5px; font-weight: 700; }
+.check-row { display: flex; align-items: center; gap: 10px; padding: 11px 13px; font-size: 13px; }
+.check-row input { width: 20px; height: 20px; accent-color: var(--accent); flex-shrink: 0; }
+.onboard { padding: 18px 2px; }
+.onboard-mark { width: 68px; height: 68px; border-radius: 18px; margin-bottom: 16px; }
+.onboard h1 { font-family: var(--font-display); font-size: 28px; letter-spacing: -0.03em; line-height: 1.15; margin-bottom: 8px; }
+.onboard h2 { font-family: var(--font-display); font-size: 14px; margin: 16px 0 8px; }
+.hidden { display: none !important; }
+.no-nav .bottom-nav-wrap { display: none; }
+.toast-container { top: calc(16px + env(safe-area-inset-top, 0px)); }
+.chart { width: 100%; height: 112px; display: block; }
+.fatal { padding: 40px 20px; text-align: center; line-height: 1.6; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

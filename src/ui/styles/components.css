@@ -1,0 +1,606 @@
+/* ==========================================================================
+   CARDS, TACTILE PHYSICS, MONO TAGS & ROLLING ODOMETER DIGITS
+   ========================================================================== */
+.card {
+  background: var(--surface-card);
+  border: 1px solid var(--border-card);
+  box-shadow: var(--shadow-card);
+  border-radius: var(--radius-lg);
+  transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s ease, border-color 0.2s ease, background 0.25s ease;
+}
+
+[data-theme="tactile"] .card {
+  border-width: 2px;
+}
+
+.tactile-press:active {
+  transform: translateY(3px) scale(0.985);
+}
+[data-theme="tactile"] .tactile-press:active {
+  transform: translateY(4px);
+  box-shadow: var(--shadow-card-press) !important;
+}
+
+.mono-tag {
+  display: none;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid #2F2F38;
+  color: #A6A39B;
+  white-space: nowrap;
+}
+[data-theme="tactile"] .mono-tag { display: inline-flex; align-items: center; gap: 4px; }
+[data-theme="tactile"] .mono-tag.orange { background: rgba(255, 84, 0, 0.16); border-color: rgba(255, 84, 0, 0.45); color: #FF7833; }
+[data-theme="tactile"] .mono-tag.lime { background: rgba(202, 255, 51, 0.14); border-color: rgba(202, 255, 51, 0.4); color: #CAFF33; }
+
+/* 3D Extruded Sculpted Numerals in Tactile Mode */
+.hero-num {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+[data-theme="tactile"] .hero-num.extruded {
+  color: #F5F3EC;
+  text-shadow:
+    0 1px 0 #3A3A44,
+    0 2px 0 #2D2D36,
+    0 3px 0 #22222A,
+    0 4px 0 #16161C,
+    0 9px 20px rgba(0, 0, 0, 0.65);
+}
+
+/* Mechanical Rolling Odometer Digit Reel */
+.odo-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  line-height: 1.08;
+  font-variant-numeric: tabular-nums;
+}
+.odo-static { display: inline-block; }
+.odo-col {
+  display: inline-block;
+  height: 1.08em;
+  overflow: hidden;
+  position: relative;
+  vertical-align: bottom;
+}
+.odo-strip {
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.62s cubic-bezier(0.34, 1.45, 0.64, 1);
+  will-change: transform;
+}
+.odo-digit {
+  height: 1.08em;
+  line-height: 1.08em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 13.5px;
+  border: none;
+  cursor: pointer;
+  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease, background 0.2s ease;
+  user-select: none;
+}
+.btn:active { transform: scale(0.96); }
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+  color: var(--text-on-accent);
+  border-radius: var(--radius-pill);
+  padding: 12px 18px;
+  box-shadow: 0 8px 24px rgba(124, 255, 158, 0.24);
+}
+[data-theme="tactile"] .btn-primary {
+  background: #FF5400;
+  color: #0A0A0C;
+  border-radius: 16px;
+  border: 2px solid #FF7833;
+  box-shadow: 0 5px 0 #9A2F00, 0 10px 20px rgba(255, 84, 0, 0.30);
+}
+[data-theme="tactile"] .btn-primary:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 #9A2F00;
+}
+
+.btn-ghost {
+  background: rgba(18, 30, 22, 0.82);
+  color: var(--text-primary);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-pill);
+  padding: 9px 14px;
+  font-weight: 600;
+}
+[data-theme="tactile"] .btn-ghost {
+  background: #1D1D23;
+  border: 2px solid #2E2E37;
+  border-radius: 14px;
+  box-shadow: 0 4px 0 #070709;
+}
+[data-theme="tactile"] .btn-ghost:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #070709;
+}
+
+.btn-danger-soft {
+  background: rgba(248, 113, 113, 0.15);
+  color: #FCA5A5;
+  border: 1px solid rgba(248, 113, 113, 0.32);
+  border-radius: var(--radius-pill);
+  padding: 10px 15px;
+  font-weight: 600;
+}
+[data-theme="tactile"] .btn-danger-soft {
+  background: rgba(255, 59, 48, 0.14);
+  border: 2px solid rgba(255, 59, 48, 0.4);
+  border-radius: 14px;
+  color: #FF6961;
+  box-shadow: 0 4px 0 #1A0706;
+}
+
+.icon-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--surface-card);
+  border: 1px solid var(--border-card);
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease;
+  flex-shrink: 0;
+}
+[data-theme="tactile"] .icon-btn {
+  border-radius: 12px;
+  border: 2px solid #2E2E37;
+  box-shadow: 0 4px 0 #070709;
+}
+[data-theme="tactile"] .icon-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #070709;
+}
+
+/* ==========================================================================
+   HEADER, SKIN SWITCHER & 3D INTERACTIVE HERO BALANCE CARD
+   ========================================================================== */
+.top-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  gap: 8px;
+}
+
+.greeting-sub {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 2px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.brand-title {
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.header-actions { display: flex; align-items: center; gap: 6px; }
+
+.skin-toggle-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-card);
+  border: 1px solid var(--border-card);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  white-space: nowrap;
+}
+[data-theme="tactile"] .skin-toggle-pill {
+  border-radius: 12px;
+  border: 2px solid #FF5400;
+  background: rgba(255, 84, 0, 0.14);
+  color: #FF7833;
+  box-shadow: 0 4px 0 #070709;
+}
+[data-theme="tactile"] .skin-toggle-pill:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #070709;
+}
+
+.avatar-btn {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #225435 0%, #0D2014 100%);
+  border: 1.5px solid var(--accent);
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  overflow: visible;
+  flex-shrink: 0;
+}
+.avatar-btn img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
+[data-theme="tactile"] .avatar-btn {
+  border-radius: 12px;
+  border: 2px solid #353540;
+  background: #202026;
+  color: #F5F3EC;
+  box-shadow: 0 4px 0 #070709;
+}
+
+.sync-dot {
+  position: absolute;
+  bottom: -2px;
+  right: -2px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 2px solid var(--bg-canvas);
+  background: #65786D;
+}
+.sync-dot.online { background: #4ADE80; box-shadow: 0 0 8px #4ADE80; }
+
+/* HERO BALANCE CARD + 3D PERSPECTIVE TILT & SPECULAR GLINT */
+.hero-tilt-stage {
+  perspective: 900px;
+  margin-bottom: 14px;
+}
+
+.hero-balance-card {
+  position: relative;
+  border-radius: var(--radius-xl);
+  background: var(--hero-bg);
+  border: 1px solid var(--hero-border);
+  padding: 20px 18px 16px 18px;
+  color: var(--hero-text);
+  box-shadow: var(--hero-shadow);
+  overflow: hidden;
+  transform-style: preserve-3d;
+  transition: transform 0.18s ease-out, box-shadow 0.25s ease;
+  will-change: transform;
+}
+[data-theme="tactile"] .hero-balance-card {
+  border-width: 2px;
+}
+
+/* Moving specular reflection layer for Tactile 3D tilt */
+.hero-glint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 30%), rgba(255, 255, 255, 0.16) 0%, rgba(255, 84, 0, 0.08) 32%, transparent 65%);
+}
+[data-theme="tactile"] .hero-balance-card:hover .hero-glint,
+[data-theme="tactile"] .hero-balance-card.tilting .hero-glint { opacity: 1; }
+
+.hero-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 700;
+  opacity: 0.78;
+  margin-bottom: 4px;
+}
+
+.hero-amount-display {
+  font-size: 36px;
+  margin-bottom: 16px;
+}
+
+.hero-sub-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.hero-sub-tile {
+  background: rgba(5, 16, 10, 0.80);
+  border: 1px solid rgba(124, 255, 158, 0.18);
+  border-radius: 18px;
+  padding: 11px 12px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #FFFFFF;
+}
+[data-theme="tactile"] .hero-sub-tile {
+  background: #101014;
+  border: 2px solid #26262F;
+  border-radius: 16px;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.65);
+}
+
+.hero-sub-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.hero-sub-icon.inc { background: rgba(124, 255, 158, 0.18); color: var(--positive); }
+.hero-sub-icon.exp { background: rgba(248, 113, 113, 0.18); color: var(--negative); }
+
+/* ==========================================================================
+   SAFE-TO-SPEND, UDHAAR, PILLS, TRANSACTIONS & LEDGER
+   ========================================================================== */
+.demo-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  margin-bottom: 12px;
+  border-radius: 16px;
+  background: rgba(251, 191, 36, 0.10);
+  border: 1px solid rgba(251, 191, 36, 0.30);
+  font-size: 12px;
+  color: #FDE68A;
+}
+
+.pulse-card { padding: 14px 15px; margin-bottom: 14px; }
+
+.udhaar-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px;
+  margin-bottom: 14px;
+  border-radius: 18px;
+  background: rgba(96, 165, 250, 0.10);
+  border: 1px solid rgba(96, 165, 250, 0.30);
+  font-size: 12.5px;
+}
+[data-theme="tactile"] .udhaar-strip {
+  background: #171B24;
+  border: 2px solid #2C3952;
+  box-shadow: 0 5px 0 #07080B;
+}
+
+.progress-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--accent-deep) 0%, var(--accent) 100%);
+  transition: width 0.4s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+.progress-fill.warn { background: linear-gradient(90deg, #F59E0B, #FBBF24); }
+.progress-fill.danger { background: linear-gradient(90deg, #EF4444, #F87171); }
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.section-title {
+  font-family: var(--font-display);
+  font-size: 17.5px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.link-accent {
+  background: none;
+  border: none;
+  color: var(--accent);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pills-scroll {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 10px;
+  margin-bottom: 4px;
+}
+
+.cat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-card);
+  border: 1px solid var(--border-card);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.18s ease, color 0.18s ease;
+}
+.cat-pill.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--text-on-accent);
+  font-weight: 700;
+}
+[data-theme="tactile"] .cat-pill {
+  border-radius: 12px;
+  border-width: 2px;
+  box-shadow: 0 3px 0 #070709;
+}
+[data-theme="tactile"] .cat-pill:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #070709;
+}
+
+.tx-list-container {
+  padding: 12px;
+  border-radius: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.tx-card {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 12px;
+  border-radius: 16px;
+  background: rgba(10, 17, 13, 0.78);
+  border: 1px solid rgba(124, 255, 158, 0.10);
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.2s ease;
+}
+[data-theme="tactile"] .tx-card {
+  background: #1C1C22;
+  border: 2px solid #2A2A33;
+  box-shadow: 0 4px 0 #070709;
+}
+[data-theme="tactile"] .tx-card:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #070709;
+}
+
+.tx-icon-box {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-card);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 17px;
+}
+
+.tx-info { flex: 1; min-width: 0; }
+.tx-title-row { display: flex; align-items: center; gap: 5px; margin-bottom: 2px; }
+.tx-title {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tx-sub { font-size: 11.5px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tx-amount { font-family: var(--font-display); font-size: 14.5px; font-weight: 800; white-space: nowrap; text-align: right; }
+.tx-amount.expense { color: var(--negative); }
+.tx-amount.income { color: var(--positive); }
+.tx-amount.refund { color: var(--info); }
+.tx-amount.transfer { color: var(--text-secondary); }
+
+.micro-badge {
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.b-cash { background: rgba(251, 191, 36, 0.16); color: #FCD34D; }
+.b-split { background: rgba(96, 165, 250, 0.18); color: #93C5FD; }
+.b-refund { background: rgba(124, 255, 158, 0.16); color: var(--positive); }
+.b-cc { background: rgba(167, 139, 250, 0.18); color: #C4B5FD; }
+
+/* ==========================================================================
+   INPUTS, AUTO-CAPTURE, BANKS & EMIS
+   ========================================================================== */
+.glass-input, .glass-textarea, .glass-select {
+  width: 100%;
+  background: var(--surface-input);
+  border: 1.5px solid var(--border-card);
+  border-radius: 14px;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 13px;
+  padding: 10px 12px;
+  outline: none;
+}
+.glass-input:focus, .glass-textarea:focus, .glass-select:focus { border-color: var(--accent); }
+.glass-select option { background: #101412; color: #F5FBF6; }
+
+.quick-cash-row { display: flex; gap: 7px; overflow-x: auto; padding-top: 8px; }
+.cash-chip {
+  padding: 7px 11px;
+  border-radius: 12px;
+  background: rgba(251, 191, 36, 0.10);
+  border: 1px solid rgba(251, 191, 36, 0.28);
+  color: #FDE68A;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.bank-card, .emi-card { padding: 14px; margin-bottom: 11px; }
+.bank-badge {
+  width: 40px; height: 40px; border-radius: 13px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display); font-weight: 800; font-size: 12px; color: #FFF; flex-shrink: 0;
+}
+
+.finish-pill {
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(124, 255, 158, 0.15);
+  border: 1px solid var(--border-card-hover);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+[data-theme="tactile"] .finish-pill {
+  background: rgba(255, 84, 0, 0.16);
+  border-color: rgba(255, 84, 0, 0.45);
+  color: #FF7833;
+  font-family: var(--font-mono);
+  border-radius: 8px;
+}
+
+.status-pill { padding: 3px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; }
+.st-paid { background: rgba(124, 255, 158, 0.16); color: var(--positive); }
+.st-up { background: rgba(255, 255, 255, 0.08); color: var(--text-secondary); }
+.st-pend { background: rgba(251, 191, 36, 0.18); color: #FBBF24; border: 1px solid rgba(251, 191, 36, 0.45); }
