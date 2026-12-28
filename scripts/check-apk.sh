@@ -9,6 +9,7 @@ tools="$(find "${ANDROID_HOME:?}/build-tools" -mindepth 1 -maxdepth 1 | sort -V 
 
 expected="$(sort <<EOF
 $app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+android.permission.INTERNET
 android.permission.READ_SMS
 android.permission.RECEIVE_SMS
 android.permission.VIBRATE

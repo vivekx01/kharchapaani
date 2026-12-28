@@ -183,12 +183,33 @@ await sleep(1000);
 await shot('tactile');
 
 await web.run(`document.querySelector('[data-act=settings]').click()`);
-await web.run(`document.querySelector('a[href$="/releases/latest"]').click()`);
+await web.run(`document.querySelector('#check-updates').click()`);
+const answer = await until('update check', () =>
+  web.run(
+    `document.querySelector('#toasts')?.textContent.match(/latest version|is available|Could not check/)?.[0]`,
+  ),
+);
+// GitHub limits anonymous requests, and CI machines share addresses.
+if (answer === 'Could not check') console.warn('::warning::GitHub did not answer the update check');
+else step(`the update check reaches GitHub (${answer})`);
+const leaked = await web.run(
+  `fetch('https://api.github.com/zen', { mode: 'no-cors' }).then(() => true, () => false)`,
+);
+if (leaked) throw new Error('The web view reached the internet');
+step('the web view itself has no internet access');
+// The same kind of link as the Download button, which only shows when there is an update.
+await web.run(`(() => {
+  const a = Object.assign(document.createElement('a'), {
+    href: 'https://github.com/vivekx01/kharchapaani/releases/latest', target: '_blank', rel: 'noopener',
+  });
+  document.body.append(a);
+  a.click();
+})()`);
 await until(
   'browser to open',
   () => !/ResumedActivity:.*kharchapaani/.test(adb('shell', 'dumpsys', 'activity', 'activities')),
 );
-step('Check for updates opens outside the app');
+step('download links open outside the app');
 web.close();
 
 // Not a failure, because emulators without a GPU can be this slow by themselves.

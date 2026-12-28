@@ -22,6 +22,8 @@ export const app = {
   captureTab: 'sms' as 'sms' | 'csv',
   calculatorOpen: false,
   smsEnabled: false,
+  /** A newer version to offer on the home screen. */
+  update: null as string | null,
 };
 
 export const today = () => toISO(new Date());

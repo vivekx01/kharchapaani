@@ -22,11 +22,12 @@ A new look, and planning tools for bills, udhaar and savings.
 - Sums in the amount field, such as `120+45×2`, with a keypad in the Tactile theme.
 - Orange, Amber, Mint and Cyan LED colours, and new sounds, for the Tactile theme.
 - A short tour, which you can replay from Settings.
-- **Check for updates** in Settings, which opens the latest release in your browser.
+- **Update check:** the app looks for a new version once a day and offers the download. You can turn this off, or check yourself, in Settings.
 
 ### Changed
 
 - **Safe to Spend works differently, so your figure will change.** It is now the money in your accounts, less card dues, unpaid bills and EMIs, udhaar you owe and Gullak savings. Before, it was this cycle's income less spending and unpaid EMIs.
+- **The app now has Android's internet permission, used only for the update check.** It asks GitHub for the latest version number and sends nothing about you. Your data still stays on your phone. See [PRIVACY.md](https://github.com/vivekx01/kharchapaani/blob/main/PRIVACY.md).
 - Both themes are redrawn, with a floating tab bar. Background blur is gone, to keep scrolling smooth.
 
 ### Known issues

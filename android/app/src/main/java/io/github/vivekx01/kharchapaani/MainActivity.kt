@@ -10,6 +10,9 @@ class MainActivity : BridgeActivity() {
         installSplashScreen()
         registerPlugin(KharchaNativePlugin::class.java)
         super.onCreate(savedInstanceState)
+        // Screens come from inside the app. Only UpdateCheck may use the internet.
+        // Live reload during development is the exception.
+        if (bridge.serverUrl == null) bridge.webView.settings.blockNetworkLoads = true
         enableEdgeToEdge()
     }
 }

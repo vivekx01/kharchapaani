@@ -24,6 +24,7 @@ import { closeSheet, isSheetOpen } from './ui/sheet';
 import { clearOldExports } from './ui/sheets/settings';
 import { setSoundCheck } from './ui/sound';
 import { endTour, initTour, isTourOpen, offerTour } from './ui/tour';
+import { checkDaily } from './ui/updates';
 
 const PAGES: { id: Page; label: string; short: string; icon: Html; view: () => Html }[] = [
   { id: 'home', label: 'Home', short: 'HOME', icon: icons.home, view: renderHome },
@@ -115,9 +116,13 @@ async function start(): Promise<void> {
     app.smsEnabled = (await Native.smsStatus()).enabled;
     await drainSms();
   };
-  await App.addListener('resume', () => void sync());
+  await App.addListener('resume', () => {
+    void sync();
+    void checkDaily();
+  });
   await Native.addListener('smsQueued', () => void drainSms());
   await sync();
+  void checkDaily();
   await clearOldExports().catch((e: unknown) => console.error(e));
 }
 

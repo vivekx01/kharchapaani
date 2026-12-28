@@ -171,6 +171,7 @@ export function readState(raw: Raw): AppState {
       led: LEDS.find((l) => l === p.led) ?? base.profile.led,
       vibe: VIBES.find((v) => v === p.vibe) ?? base.profile.vibe,
       tourSeen: p.tourSeen === true,
+      checkUpdates: p.checkUpdates !== false,
       soundEnabled: p.soundEnabled !== false,
       salaryCycleDay: day(p.salaryCycleDay, 1),
       monthlyBudget: Math.max(0, num(p.monthlyBudget, base.profile.monthlyBudget)),

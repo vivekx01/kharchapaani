@@ -8,7 +8,9 @@ Only the latest release receives fixes.
 
 ## How data is protected
 
-- Release builds have no internet permission. `scripts/check-apk.sh` fails the build if the permission list changes.
+- The internet is used only by `UpdateCheck.kt`, which asks GitHub for the latest version number over HTTPS. The web view that draws the app is blocked from loading anything from a network, and the emulator test checks this.
+- `scripts/check-apk.sh` fails the build if the permission list changes.
+- The app never installs an update itself. Android accepts one only if it is signed with the same key.
 - Data is in the app's private storage. Android cloud backup and device transfer are turned off.
 - Only Android itself can deliver messages to the SMS receiver. OTPs and messages from non-bank senders are dropped without being stored.
 - All text shown on screen is escaped by default, and a content security policy blocks injected scripts.

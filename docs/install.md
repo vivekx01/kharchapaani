@@ -5,7 +5,7 @@ This guide covers installing KharchaPaani on Android 8.0 or newer, and the two p
 1. [Play Protect blocks the install](#1-play-protect-blocks-the-install)
 2. [SMS access is denied](#2-sms-access-is-denied)
 
-Android is stricter with apps from outside the Play Store that ask for SMS, because scam apps use the same permission to steal OTPs. KharchaPaani asks for it only to read bank transactions. OTPs are discarded, and the app has no internet permission, so it cannot send your messages anywhere. You can also [use it without SMS access](#using-the-app-without-sms-access).
+Android is stricter with apps from outside the Play Store that ask for SMS, because scam apps use the same permission to steal OTPs. KharchaPaani asks for it only to read bank transactions. OTPs are discarded, and your messages stay on your phone. The app uses the internet only to ask GitHub for its latest version number. You can also [use it without SMS access](#using-the-app-without-sms-access).
 
 Menu names vary a little between phone brands.
 
@@ -72,10 +72,14 @@ You may see "Restricted setting" or "App was denied access to SMS". Allow it for
 
 ## Updating
 
-KharchaPaani has no internet permission, so it cannot look for updates itself. There are two ways to get them:
+From version 0.2.0, KharchaPaani looks for updates once a day:
 
-- **By hand:** tap **Settings → Check for updates** to open the latest release in your browser (from version 0.2.0), or [download the latest APK](https://github.com/vivekx01/kharchapaani/releases/latest/download/KharchaPaani.apk).
-- **With notifications:** install [Obtainium](https://github.com/ImranR98/Obtainium), tap **Add App** and enter `https://github.com/vivekx01/kharchapaani`. It checks for new releases and offers to install them.
+1. When **Update available** appears on the home screen, tap **Download**. Your browser downloads the new version.
+2. Open the file and tap **Update**.
+
+To look straight away, tap **Settings → Check now**. To stop the daily check, turn off **Check for updates daily**.
+
+**On version 0.1.0?** It cannot check, so [download the latest APK](https://github.com/vivekx01/kharchapaani/releases/latest/download/KharchaPaani.apk) yourself this once.
 
 Install the new version **over** the old one. Your data and SMS setting stay. Do not uninstall first, because that deletes your data. Exporting a backup before updating is still a good habit.
 

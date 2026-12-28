@@ -28,6 +28,7 @@ import { eraseAll, openSettings, pickFile, restoreBackup } from './sheets/settin
 import { openDetail, openTransactionSheet, settle } from './sheets/transaction';
 import { sound } from './sound';
 import { endTour, go, startTour } from './tour';
+import { skipUpdate } from './updates';
 import { nextVibe, say } from './vibes';
 
 export function showPage(page: Page): void {
@@ -114,6 +115,7 @@ const actions: Record<string, (el: HTMLElement) => unknown> = {
   tour: () => startTour(),
   'tour-next': () => go(1),
   'tour-back': () => go(-1),
+  'skip-update': () => skipUpdate(),
   'tour-skip': () => endTour(),
   add: () => openTransactionSheet(),
   settings: () => openSettings(),

@@ -48,6 +48,10 @@ State is saved as JSON records in SQLite, one row for each account, transaction,
 
 If loading fails, the app shows an error and saves nothing, so readable data is never overwritten.
 
+## Updates
+
+`UpdateCheck.kt` is the only code that uses the internet. It reads the latest version number from GitHub, and `src/ui/updates.ts` decides whether to offer it. The web view cannot reach a network: `MainActivity` blocks it, and the content security policy allows only the app's own files.
+
 ## SMS
 
 ```

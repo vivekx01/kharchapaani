@@ -19,6 +19,7 @@ import {
   openSheet,
 } from '../sheet';
 import { sound } from '../sound';
+import { checkNow } from '../updates';
 import { say } from '../vibes';
 
 export const pickFile = (accept: string): Promise<string | null> =>
@@ -114,6 +115,7 @@ export async function eraseAll(): Promise<void> {
       vibe: profile.vibe,
       tourSeen: profile.tourSeen,
       soundEnabled: profile.soundEnabled,
+      checkUpdates: profile.checkUpdates,
     },
   });
 }
@@ -127,7 +129,7 @@ function explainSms(): Promise<boolean> {
         <div class="muted gap-b" style="font-size:13.5px">
           <p>KharchaPaani can add transactions from your bank's SMS as they arrive, even while it is closed.</p>
           <p class="gap-t"><strong>What it reads:</strong> new messages from bank senders that report a transaction. OTPs and personal messages are discarded straight away.</p>
-          <p class="gap-t"><strong>Where it goes:</strong> nowhere. The app has no internet permission, so your messages cannot leave this phone.</p>
+          <p class="gap-t"><strong>Where it goes:</strong> nowhere. Messages are read and kept on this phone. The app uses the internet only to ask GitHub for its latest version number.</p>
           <p class="gap-t">Android will now ask for SMS access. You can turn this off at any time.</p>
         </div>
         <div class="grid-2"><button class="btn btn-ghost" data-act="close-sheet">Not now</button><button class="btn btn-primary" id="ok">Continue</button></div>`,
@@ -211,7 +213,15 @@ export function openSettings(): void {
         <button class="btn btn-ghost" data-act="restore">Restore backup</button>
       </div>
       <button class="btn btn-danger-soft wide gap-b" data-act="erase">${demoMode ? 'Leave demo and start fresh' : 'Erase all data'}</button>
-      ${isNative && html`<a class="btn btn-ghost wide gap-b" href="https://github.com/vivekx01/kharchapaani/releases/latest" target="_blank" rel="noopener">Check for updates ↗</a>`}
+      ${
+        isNative &&
+        html`
+        <h3 class="label muted gap-b">Updates</h3>
+        <div class="toggle-row"><span id="updates-label">Check for updates daily</span>
+          <button class="switch ${profile.checkUpdates ? 'on' : ''}" id="updates" role="switch" aria-checked="${String(profile.checkUpdates)}" aria-labelledby="updates-label"></button></div>
+        <button class="btn btn-ghost wide gap-b" id="check-updates">Check now</button>
+        <p class="muted gap-b">This asks GitHub for the latest version number. It is the only thing the app uses the internet for.</p>`
+      }
       <p class="muted" style="text-align:center">KharchaPaani ${__APP_VERSION__} • MIT licensed<br />Your data stays on this phone. Back it up now and then.</p>`,
   );
   const form = sheet.querySelector('form')!;
@@ -257,6 +267,12 @@ export function openSettings(): void {
     sound.thock();
     openSettings();
   });
+  on('#updates', () => {
+    profile.checkUpdates = !profile.checkUpdates;
+    void commit(false);
+    openSettings();
+  });
+  on('#check-updates', checkNow);
   on('#sms', toggleSms);
   on('#inbox', async () => {
     closeSheet();

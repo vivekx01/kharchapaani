@@ -8,6 +8,7 @@ import { app, today } from '../app';
 import { rolling } from '../effects';
 import { html, type Html } from '../html';
 import { icons } from '../icons';
+import { downloadLink } from '../updates';
 import { say } from '../vibes';
 import { pageHeader } from './header';
 
@@ -72,6 +73,16 @@ export function renderHome(): Html {
       <div class="demo-banner">
         <span>✦ You're exploring sample data</span>
         <button class="btn btn-primary btn-sm" data-act="start-fresh">Start fresh</button>
+      </div>`
+    }
+
+    ${
+      app.update &&
+      html`
+      <div class="udhaar-strip">
+        <div class="grow"><div class="label inf">Update available</div><div class="strong">Version ${app.update}</div></div>
+        <button class="btn btn-ghost btn-sm" data-act="skip-update">Skip</button>
+        ${downloadLink()}
       </div>`
     }
 

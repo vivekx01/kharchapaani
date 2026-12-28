@@ -24,7 +24,7 @@ Commit messages follow [Conventional Commits](https://www.conventionalcommits.or
 
 ## Principles
 
-- **Private.** No network access, analytics or accounts. A pull request that adds the internet permission will not be accepted.
+- **Private.** No analytics or accounts. The internet is used only for the update check in `UpdateCheck.kt`, and pull requests that use it for anything else will not be accepted.
 - **Balances are calculated, never stored.** See [docs/architecture.md](docs/architecture.md).
 - **When unsure, ask the user.** An unclear SMS goes to review instead of changing a balance.
 - **Few dependencies.** Prefer a small function over a new package.

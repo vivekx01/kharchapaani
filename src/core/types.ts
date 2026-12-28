@@ -147,6 +147,8 @@ export interface Profile {
   led: Led;
   vibe: Vibe;
   tourSeen: boolean;
+  /** Ask GitHub once a day whether a newer version exists. */
+  checkUpdates: boolean;
   soundEnabled: boolean;
   salaryCycleDay: number;
   monthlyBudget: number;

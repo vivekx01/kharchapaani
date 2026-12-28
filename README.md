@@ -43,7 +43,7 @@
 
 ## Privacy
 
-Your data stays on your phone. There is no account, no analytics and no server. Release builds **do not have Android's internet permission**, so the app cannot send your data anywhere, and every build checks this automatically. Details are in [PRIVACY.md](PRIVACY.md).
+Your data stays on your phone. There is no account, no analytics and no server. The app uses the internet for **one thing only**: asking GitHub for its latest version number, once a day. Nothing about you is sent, and you can turn it off in Settings. Details are in [PRIVACY.md](PRIVACY.md).
 
 ## Install
 
@@ -57,7 +57,7 @@ The [**install guide**](docs/install.md) covers each step and what to do if Andr
 
 ### Updates
 
-The app cannot check for updates itself, because it has no internet access. Tap **Settings → Check for updates**, or let [Obtainium](docs/install.md#updating) tell you about new versions. Installing an update keeps your data.
+The app looks for a new version once a day and shows a **Download** button on the home screen. You can also tap **Settings → Check now**. Install the new version over the old one to [keep your data](docs/install.md#updating).
 
 <details>
 <summary><strong>Verify a download</strong></summary>

@@ -13,6 +13,7 @@ export function emptyState(): AppState {
       led: 'orange',
       vibe: 'hinglish',
       tourSeen: false,
+      checkUpdates: true,
       soundEnabled: true,
       salaryCycleDay: 1,
       monthlyBudget: 40000,
