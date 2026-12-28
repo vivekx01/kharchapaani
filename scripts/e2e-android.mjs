@@ -129,8 +129,9 @@ await shot('2-home');
 web.close();
 adb('shell', 'input', 'keyevent', 'HOME');
 await sleep(2000);
-adb('shell', 'am', 'kill', APP);
 await until('app to stop', () => {
+  // Android ignores this until the app has fully moved to the background.
+  adb('shell', 'am', 'kill', APP);
   try {
     return adb('shell', 'pidof', APP) === '';
   } catch {
