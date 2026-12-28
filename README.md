@@ -13,8 +13,8 @@
 
 <p align="center">
   <img src="docs/screenshots/home.png" width="24%" alt="Home screen with total balance and Safe to Spend" />
-  <img src="docs/screenshots/expenses.png" width="24%" alt="Udhaar you have lent and borrowed, next to transactions and bills" />
-  <img src="docs/screenshots/gullak.png" width="24%" alt="Gullak with savings goals and a SIP estimator" />
+  <img src="docs/screenshots/wrapped.png" width="24%" alt="A card with the week's level, top category and spending, ready to share" />
+  <img src="docs/screenshots/gullak.png" width="24%" alt="Gullak with daily quests, the impulse shield and savings goals" />
   <img src="docs/screenshots/tactile.png" width="24%" alt="Home screen in the orange Tactile theme" />
 </p>
 
