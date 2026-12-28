@@ -9,25 +9,17 @@ import {
   settleSplit,
   updateTransaction,
 } from '../../core/ledger';
-import { formatINR, round2 } from '../../core/money';
+import { evaluate, formatINR, round2 } from '../../core/money';
 import type { Transaction, TxDraft } from '../../core/types';
-import { app, commit, today } from '../app';
+import { app, commit, snapshot, today, undoable } from '../app';
 import { sparks, toast } from '../effects';
 import { html } from '../html';
-import {
-  block,
-  closeSheet,
-  confirmSheet,
-  field,
-  input,
-  money,
-  numberField,
-  openSheet,
-  select,
-} from '../sheet';
+import { block, closeSheet, field, input, money, numberField, openSheet, select } from '../sheet';
 import { sound } from '../sound';
+import { say } from '../vibes';
 
 type Mode = 'expense' | 'income' | 'split' | 'refund' | 'transfer';
+const KEYS = ['7', '8', '9', '÷', '4', '5', '6', '×', '1', '2', '3', '−', '0', '.', '⌫', '+'];
 const MODES: Mode[] = ['expense', 'income', 'split', 'refund', 'transfer'];
 
 export interface Preset {
@@ -53,6 +45,7 @@ export function openTransactionSheet(preset: Preset = {}, existing?: Transaction
   const from = existing?.accountId ?? preset.accountId ?? defaultAccount(app.state)!.id;
   const to = existing?.toAccountId ?? preset.toAccountId ?? accounts.find((a) => a.id !== from)?.id;
   const options = accounts.map((a): [string, string] => [a.id, a.name]);
+  const keypad = app.state.profile.theme === 'tactile';
   const share = existing?.split ? round2(existing.amount - existing.split.recoverable) : '';
 
   const sheet = openSheet(
@@ -63,8 +56,10 @@ export function openTransactionSheet(preset: Preset = {}, existing?: Transaction
           <label class="label muted" for="amount">AMOUNT</label>
           <div class="amount-input-wrap">
             <span class="strong acc" style="font-size:36px" aria-hidden="true">₹</span>
-            <input class="amount-big-input tabular" id="amount" name="amount" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0" value="${existing?.amount ?? preset.amount ?? ''}" />
+            <input class="amount-big-input tabular" id="amount" name="amount" type="text" inputmode="${keypad ? 'none' : 'decimal'}" autocomplete="off" maxlength="40" placeholder="0" value="${existing?.amount ?? (preset.amount || '')}" />
           </div>
+          <div class="muted" id="total" aria-live="polite"></div>
+          ${keypad && html`<div class="calc-grid">${KEYS.map((k) => html`<button type="button" class="calc-key ${'÷×−+'.includes(k) ? 'op' : ''}" data-key="${k}" aria-label="${k === '⌫' ? 'Delete' : k}">${k}</button>`)}</div>`}
           <div class="seg-5">${MODES.map((m) => html`<button type="button" class="seg-btn" data-mode="${m}">${m[0]!.toUpperCase() + m.slice(1)}</button>`)}</div>
         </div>
         <div class="grid-2" data-only="split">
@@ -89,7 +84,13 @@ export function openTransactionSheet(preset: Preset = {}, existing?: Transaction
 
   const form = sheet.querySelector('form')!;
   const amount = sheet.querySelector<HTMLInputElement>('#amount')!;
-  const fit = () => (amount.style.width = `${Math.max(1, amount.value.length) + 0.4}ch`);
+  const total = sheet.querySelector<HTMLElement>('#total')!;
+  const fit = () => {
+    amount.style.width = `${Math.max(1, amount.value.length) + 0.4}ch`;
+    const sum = evaluate(amount.value);
+    total.textContent =
+      sum !== null && /[-+*/×÷−]/.test(amount.value) ? `= ${formatINR(sum, { paise: true })}` : '';
+  };
   const refresh = () => {
     sheet.querySelectorAll<HTMLElement>('[data-mode]').forEach((b) => {
       b.classList.toggle('active', b.dataset.mode === mode);
@@ -114,8 +115,13 @@ export function openTransactionSheet(preset: Preset = {}, existing?: Transaction
     fit();
   };
   form.addEventListener('click', (e) => {
-    const b = (e.target as Element).closest<HTMLElement>('[data-mode],[data-category]');
+    const b = (e.target as Element).closest<HTMLElement>('[data-mode],[data-category],[data-key]');
     if (!b) return;
+    if (b.dataset.key) {
+      sound.thock();
+      amount.value = b.dataset.key === '⌫' ? amount.value.slice(0, -1) : amount.value + b.dataset.key;
+      return fit();
+    }
     sound.tick();
     if (b.dataset.category) category = b.dataset.category;
     else {
@@ -128,8 +134,8 @@ export function openTransactionSheet(preset: Preset = {}, existing?: Transaction
 
   form.onsubmit = (e) => {
     e.preventDefault();
-    const value = round2(numberField(form, 'amount'));
-    if (value <= 0) return toast('Enter an amount');
+    const value = evaluate(field(form, 'amount'));
+    if (value === null || value <= 0) return toast('Enter an amount');
     const accountId = field(form, 'account');
     const toAccountId = field(form, 'to');
     if (mode === 'transfer' && accountId === toAccountId) return toast('Pick two different accounts');
@@ -154,6 +160,7 @@ export function openTransactionSheet(preset: Preset = {}, existing?: Transaction
           ? { recoverable: round2(value - own), person: field(form, 'person') || 'Friends' }
           : undefined,
     };
+    const before = snapshot();
     // The exact time only holds while the date is unchanged.
     if (existing)
       updateTransaction(app.state, existing.id, {
@@ -164,8 +171,8 @@ export function openTransactionSheet(preset: Preset = {}, existing?: Transaction
     closeSheet();
     if (mode === 'income' || mode === 'refund') sound.chord();
     else sound.thock();
-    toast(`${existing ? 'Updated' : 'Saved'} ${formatINR(value, { paise: true })} • ${draft.title}`);
     void commit();
+    undoable(`${existing ? 'Updated' : say('saved')} (${formatINR(value, { paise: true })})`, before);
   };
 }
 
@@ -203,29 +210,23 @@ export function openDetail(id: string): void {
     settle(tx.id, el);
     closeSheet();
   });
-  on('#delete', async () => {
-    const extra = tx.split && !openSplit ? ' The repayment linked to it will be deleted too.' : '';
-    if (
-      !(await confirmSheet(
-        'Delete transaction?',
-        `${tx.title}, ${formatINR(tx.amount, { paise: true })}. Balances will be put back.${extra}`,
-        'Delete',
-      ))
-    )
-      return;
+  on('#delete', () => {
+    const before = snapshot();
     deleteTransaction(state, tx.id);
+    closeSheet();
     sound.thock();
-    toast('Deleted, and balances put back');
     void commit();
+    undoable('Deleted, and balances put back', before);
   });
 }
 
 export function settle(id: string, origin: Element): void {
+  const before = snapshot();
   const paid = settleSplit(app.state, id, today());
   if (!paid) return;
   const account = app.state.accounts.find((a) => a.id === paid.accountId);
   sound.chord();
   sparks(origin);
-  toast(`${formatINR(paid.amount, { paise: true })} received in ${account?.name}. Not counted as income`);
   void commit();
+  undoable(`${say('settled')} ${formatINR(paid.amount, { paise: true })} added to ${account?.name}`, before);
 }

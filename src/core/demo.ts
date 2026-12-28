@@ -10,6 +10,9 @@ export function emptyState(): AppState {
     profile: {
       name: '',
       theme: 'amoled',
+      led: 'orange',
+      vibe: 'hinglish',
+      tourSeen: false,
       soundEnabled: true,
       salaryCycleDay: 1,
       monthlyBudget: 40000,
@@ -17,6 +20,10 @@ export function emptyState(): AppState {
     accounts: [],
     transactions: [],
     emis: [],
+    bills: [],
+    loans: [],
+    goals: [],
+    sip: { monthly: 5000, rate: 12, years: 10 },
     review: [],
     seen: [],
   };
@@ -102,7 +109,7 @@ export function demoState(today: ISODate): AppState {
         note: 'Instalment 8/12',
         source: 'emi',
       }),
-      tx('Jio Fiber Broadband', 1178, 'Bills', monthDay(10), 'demo_sbi', 'UPI'),
+      tx('Jio Fiber Broadband', 1178, 'Bills', monthDay(10), 'demo_sbi', 'UPI', { billId: 'demo_bill_2' }),
       tx('House Rent', 22000, 'Bills', monthDay(3), 'demo_hdfc', 'IMPS'),
       tx('Salary Credit', 112000, 'Income', monthDay(1), 'demo_hdfc', 'NEFT', { type: 'income' }),
     ],
@@ -144,6 +151,33 @@ export function demoState(today: ISODate): AppState {
         createdAt: 3,
       },
     ],
+    bills: [
+      {
+        id: 'demo_bill_1',
+        name: 'Electricity (Tata Power)',
+        amount: 2450,
+        dueDay: 5,
+        accountId: 'demo_hdfc',
+        createdAt: 1,
+      },
+      {
+        id: 'demo_bill_2',
+        name: 'Jio Fiber Broadband',
+        amount: 1178,
+        dueDay: 10,
+        accountId: 'demo_sbi',
+        createdAt: 2,
+      },
+    ],
+    loans: [
+      { id: 'demo_loan_1', person: 'Priya', direction: 'lena', amount: 500, note: 'Cab share', createdAt: 1 },
+      { id: 'demo_loan_2', person: 'Aman', direction: 'dena', amount: 400, note: 'Coffee', createdAt: 2 },
+    ],
+    goals: [
+      { id: 'demo_goal_1', name: 'Emergency Fund', target: 100000, saved: 42000, createdAt: 1 },
+      { id: 'demo_goal_2', name: 'Ladakh Trip', target: 45000, saved: 18500, createdAt: 2 },
+    ],
+    sip: { monthly: 10000, rate: 12, years: 10 },
   };
   const target: Record<string, number> = {
     demo_hdfc: 142850,

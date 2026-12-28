@@ -2,6 +2,10 @@ export type AccountType = 'savings' | 'credit' | 'wallet' | 'cash';
 export type TxType = 'expense' | 'income' | 'refund' | 'transfer' | 'settlement' | 'adjustment';
 export type TxSource = 'manual' | 'sms' | 'csv' | 'emi';
 export type Theme = 'amoled' | 'tactile';
+export const LEDS = ['orange', 'amber', 'mint', 'cyan'] as const;
+export type Led = (typeof LEDS)[number];
+export const VIBES = ['hinglish', 'marathi', 'bambaiyya', 'desi', 'clean'] as const;
+export type Vibe = (typeof VIBES)[number];
 
 /** Calendar date in local time, formatted YYYY-MM-DD. */
 export type ISODate = string;
@@ -36,7 +40,10 @@ export interface Split {
 export interface Transaction {
   id: string;
   title: string;
-  /** Always positive, except for `adjustment`, where the sign is the change. */
+  /**
+   * Always positive, except for `adjustment`, where the sign is the change, and
+   * `settlement`, which is negative when you are the one paying.
+   */
   amount: number;
   type: TxType;
   category: string;
@@ -55,6 +62,46 @@ export interface Transaction {
   linkedTxId?: string;
   /** For EMI payments: the EMI this pays. */
   emiId?: string;
+  /** For bill payments: the monthly bill this pays. */
+  billId?: string;
+  /** For money lent, borrowed or repaid: the loan it belongs to. */
+  loanId?: string;
+}
+
+/** A bill that comes every month. It is paid once a linked transaction exists. */
+export interface Bill {
+  id: string;
+  name: string;
+  amount: number;
+  dueDay: number;
+  accountId: string;
+  createdAt: number;
+}
+
+/** Udhaar outside a split. `lena` is owed to you, `dena` is owed by you. */
+export interface Loan {
+  id: string;
+  person: string;
+  direction: 'lena' | 'dena';
+  amount: number;
+  note: string;
+  createdAt: number;
+  settledOn?: ISODate;
+}
+
+/** Money set aside for something. It stays in your accounts. */
+export interface Goal {
+  id: string;
+  name: string;
+  target: number;
+  saved: number;
+  createdAt: number;
+}
+
+export interface Sip {
+  monthly: number;
+  rate: number;
+  years: number;
 }
 
 export interface Emi {
@@ -97,6 +144,9 @@ export interface ReviewItem {
 export interface Profile {
   name: string;
   theme: Theme;
+  led: Led;
+  vibe: Vibe;
+  tourSeen: boolean;
   soundEnabled: boolean;
   salaryCycleDay: number;
   monthlyBudget: number;
@@ -109,6 +159,10 @@ export interface AppState {
   accounts: Account[];
   transactions: Transaction[];
   emis: Emi[];
+  bills: Bill[];
+  loans: Loan[];
+  goals: Goal[];
+  sip: Sip;
   review: ReviewItem[];
   /** Fingerprints of imported messages and rows, so nothing is added twice. */
   seen: string[];

@@ -4,9 +4,10 @@ import { ingestSms, type IngestResult } from '../core/ingest';
 import type { AppState } from '../core/types';
 import { isNative, Native, type QueuedSms } from '../store/native';
 import type { Store } from '../store/store';
-import { toast } from './effects';
+import { dropUndo, toast } from './effects';
+import { closeSheet } from './sheet';
 
-export type Page = 'home' | 'expenses' | 'banks' | 'emis';
+export type Page = 'home' | 'expenses' | 'banks' | 'emis' | 'gullak';
 
 /** Everything the screens read. Only `state` is saved. */
 export const app = {
@@ -15,6 +16,7 @@ export const app = {
   homeCategory: 'All',
   search: '',
   type: 'all',
+  expensesTab: 'list' as 'list' | 'bills' | 'udhaar',
   shown: 60,
   captureOpen: false,
   captureTab: 'sms' as 'sms' | 'csv',
@@ -36,6 +38,7 @@ export const redraw = (roll = false) => render(roll);
 
 /** Saves the current state and redraws. */
 export async function commit(roll = true): Promise<boolean> {
+  dropUndo();
   render(roll);
   try {
     await store.save(app.state);
@@ -47,12 +50,29 @@ export async function commit(roll = true): Promise<boolean> {
   }
 }
 
+/** Copy of the state, to pass to `undoable` after a change. */
+export const snapshot = () => JSON.stringify(app.state);
+
+/**
+ * Offers to undo the change just committed. The offer ends at the next change,
+ * so undoing can never throw away something that happened in between.
+ */
+export function undoable(message: string, before: string): void {
+  toast(message, () => {
+    closeSheet();
+    app.state = JSON.parse(before) as AppState;
+    void commit();
+    toast('Undone. Everything is back as it was');
+  });
+}
+
 export function replaceState(next: AppState): Promise<boolean> {
   app.state = next;
   app.page = 'home';
   app.homeCategory = 'All';
   app.search = '';
   app.type = 'all';
+  app.expensesTab = 'list';
   return commit();
 }
 

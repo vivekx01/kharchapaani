@@ -3,12 +3,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { demoState } from '../src/core/demo';
 import { addTransaction, balanceOf } from '../src/core/ledger';
 import { fromRecords, Store, toRecords, webBackend, type Backend } from '../src/store/store';
-import { app, connect, today } from '../src/ui/app';
+import { app, commit, connect, snapshot, today, undoable } from '../src/ui/app';
 import { html } from '../src/ui/html';
 import { renderBanks } from '../src/ui/pages/banks';
 import { renderEmis } from '../src/ui/pages/emis';
 import { renderExpenses } from '../src/ui/pages/expenses';
+import { renderGullak } from '../src/ui/pages/gullak';
 import { renderHome } from '../src/ui/pages/home';
+import { openBillSheet, openGoalSheet, openSettleLoan } from '../src/ui/sheets/planning';
 import { openReview } from '../src/ui/sheets/review';
 import { openDetail, openTransactionSheet } from '../src/ui/sheets/transaction';
 import { draft, TODAY } from './helpers';
@@ -34,6 +36,9 @@ describe('escaping', () => {
     for (const a of s.accounts) a.name = a.short = EVIL;
     for (const e of s.emis) e.name = e.lender = EVIL;
     for (const t of s.transactions) t.title = t.note = t.category = EVIL;
+    for (const b of s.bills) b.name = EVIL;
+    for (const l of s.loans) l.person = l.note = EVIL;
+    for (const g of s.goals) g.name = EVIL;
     s.profile.name = app.search = EVIL;
     s.transactions.find((t) => t.split)!.split!.person = EVIL;
     s.review = [
@@ -45,11 +50,29 @@ describe('escaping', () => {
         draft: draft({ title: EVIL, accountId: 'demo_hdfc' }),
       },
     ];
-    const pages = [renderHome, renderExpenses, renderBanks, renderEmis].map((r) => r().value).join('');
+    const tab = (name: typeof app.expensesTab) => () => {
+      app.expensesTab = name;
+      return renderExpenses();
+    };
+    const pages = [
+      renderHome,
+      tab('bills'),
+      tab('udhaar'),
+      tab('list'),
+      renderBanks,
+      renderEmis,
+      renderGullak,
+    ]
+      .map((r) => r().value)
+      .join('');
+    expect(pages).toContain('Gullak Total');
     document.getElementById('stage')!.innerHTML = pages;
     expect(document.querySelector('img')).toBeNull();
     for (const open of [
       openReview,
+      () => openBillSheet(s.bills[0]),
+      () => openGoalSheet(s.goals[0]),
+      () => openSettleLoan(s.loans[0]!),
       () => openDetail(s.transactions[0]!.id),
       () => openTransactionSheet({}, s.transactions[0]),
     ]) {
@@ -86,6 +109,12 @@ describe('transaction sheet', () => {
     expect(app.state.transactions).toHaveLength(before);
   });
 
+  it('accepts a sum as the amount', () => {
+    openTransactionSheet();
+    submit({ amount: '120+45×2', title: 'Chai' });
+    expect(app.state.transactions.at(-1)).toMatchObject({ title: 'Chai', amount: 210 });
+  });
+
   it('edits in place and moves the balance', () => {
     const tx = addTransaction(app.state, draft({ accountId: 'demo_hdfc', amount: 100, date: today() }));
     const before = balanceOf(app.state, 'demo_hdfc');
@@ -95,7 +124,46 @@ describe('transaction sheet', () => {
   });
 });
 
+describe('undo', () => {
+  it('puts everything back, and is withdrawn by the next change', async () => {
+    const before = snapshot();
+    const change = async () => {
+      const b = snapshot();
+      addTransaction(app.state, draft({ accountId: 'demo_hdfc' }));
+      await commit();
+      undoable('Saved', b);
+    };
+    await change();
+    document.querySelector<HTMLElement>('.toast-undo')!.click();
+    expect(snapshot()).toBe(before);
+    await change();
+    await commit();
+    expect(document.querySelector('.toast-undo')).toBeNull();
+  });
+});
+
 describe('Store', () => {
+  it('opens data saved by version 0.1.0 without losing anything', () => {
+    const s = demoState(TODAY);
+    const old = [...toRecords(s).values()]
+      .filter((r) => !['bills', 'loans', 'goals'].includes(r.collection))
+      .map((r) => {
+        const data = JSON.parse(r.json) as { sip?: unknown; profile?: Record<string, unknown> };
+        if (r.collection === 'meta') {
+          delete data.sip;
+          for (const key of ['led', 'vibe', 'tourSeen']) delete data.profile![key];
+        }
+        return { ...r, json: JSON.stringify(data) };
+      });
+    const loaded = fromRecords(old);
+    expect(loaded.transactions).toHaveLength(s.transactions.length);
+    expect(loaded.profile.name).toBe(s.profile.name);
+    expect(loaded.profile.led).toBe('orange');
+    expect(loaded.bills).toEqual([]);
+    expect(loaded.sip.years).toBeGreaterThan(0);
+    for (const a of s.accounts) expect(balanceOf(loaded, a.id)).toBe(balanceOf(s, a.id));
+  });
+
   it('round-trips state through records', () => {
     const s = demoState(TODAY);
     const loaded = fromRecords([...toRecords(s).values()]);

@@ -52,6 +52,9 @@ export function finishOnboarding(form: HTMLFormElement): void {
     profile: {
       ...fresh.profile,
       theme: app.state.profile.theme,
+      led: app.state.profile.led,
+      vibe: app.state.profile.vibe,
+      tourSeen: app.state.profile.tourSeen,
       name: field(form, 'name'),
       salaryCycleDay: Math.min(31, Math.max(1, Math.trunc(numberField(form, 'cycle')) || 1)),
       monthlyBudget: Math.max(0, numberField(form, 'budget')),

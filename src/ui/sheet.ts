@@ -1,5 +1,4 @@
 import { html, setHtml, type Html } from './html';
-import { sound } from './sound';
 
 let onClose: (() => void) | null = null;
 let returnFocus: Element | null = null;
@@ -16,7 +15,6 @@ export function openSheet(
 ): HTMLElement {
   if (isSheetOpen()) finish();
   else returnFocus = document.activeElement;
-  sound.whoosh();
   const el = overlay();
   setHtml(
     el,

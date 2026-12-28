@@ -2,12 +2,31 @@ import { html, setHtml, type Html } from './html';
 
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function toast(message: string): void {
+let toastTimer = 0;
+export function dismissToast(): void {
+  clearTimeout(toastTimer);
+  document.getElementById('toasts')?.replaceChildren();
+}
+export const dropUndo = () => document.querySelector('.toast-undo')?.remove();
+
+/** Shows one message at a time, with an Undo button if `undo` is given. */
+export function toast(message: string, undo?: () => void): void {
+  dismissToast();
+  const time = undo ? 6000 : 3200;
   const el = document.createElement('div');
   el.className = 'toast';
-  setHtml(el, html`<span class="acc" aria-hidden="true">✦</span><span>${message}</span>`);
+  setHtml(
+    el,
+    html`<span class="grow">${message}</span>
+      ${undo && html`<button class="toast-undo">Undo</button>`}
+      <button class="toast-close" aria-label="Dismiss">✕</button>
+      <span class="toast-bar" style="animation-duration:${time}ms"></span>`,
+  );
+  el.querySelector<HTMLElement>('.toast-close')!.onclick = dismissToast;
+  const button = el.querySelector<HTMLElement>('.toast-undo');
+  if (button && undo) button.onclick = undo;
   document.getElementById('toasts')!.append(el);
-  setTimeout(() => el.remove(), 3200);
+  toastTimer = window.setTimeout(dismissToast, time);
 }
 
 /** A figure whose digits roll into place. Screen readers get the plain text. */
@@ -69,7 +88,7 @@ export function bindTilt(card: HTMLElement): void {
     const x = (e.clientX - r.left) / r.width;
     const y = (e.clientY - r.top) / r.height;
     card.classList.add('tilting');
-    card.style.transform = `rotateX(${((0.5 - y) * 10).toFixed(2)}deg) rotateY(${((x - 0.5) * 12).toFixed(2)}deg)`;
+    card.style.transform = `rotateX(${((0.5 - y) * 6).toFixed(2)}deg) rotateY(${((x - 0.5) * 6).toFixed(2)}deg)`;
     card.style.setProperty('--gx', `${Math.round(x * 100)}%`);
     card.style.setProperty('--gy', `${Math.round(y * 100)}%`);
   };

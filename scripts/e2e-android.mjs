@@ -82,6 +82,11 @@ async function shot(name) {
 const balance = `document.querySelector('.hero-amount-display .odo-wrap')?.getAttribute('aria-label')`;
 const expectBalance = (web, value) =>
   until(`balance ${value}`, async () => (await web.run(balance)) === value);
+const skipTour = async (web) => {
+  await until('tour', () => web.run(`!!document.querySelector('[data-act=tour-skip]')`));
+  await web.run(`document.querySelector('[data-act=tour-skip]').click()`);
+  await until('tour to close', () => web.run(`!document.querySelector('.tour.open')`));
+};
 const sms = (text) => adb('emu', 'sms', 'send', '5550100', text);
 const step = (name) => console.log(`✓ ${name}`);
 
@@ -98,6 +103,7 @@ await web.run(`(() => {
   f.requestSubmit();
 })()`);
 await expectBalance(web, '₹10,500');
+await skipTour(web);
 step('onboarding saves accounts');
 
 adb('shell', 'pm', 'grant', APP, 'android.permission.RECEIVE_SMS');
@@ -158,10 +164,11 @@ launch();
 web = await connect();
 await web.run(`document.querySelector('[data-act=demo]').click()`);
 await expectBalance(web, '₹2,01,270');
+await skipTour(web);
 step('sample data loads');
 await sleep(1500);
 await shot('home');
-for (const page of ['expenses', 'banks', 'emis']) {
+for (const page of ['expenses', 'banks', 'emis', 'gullak']) {
   await web.run(`document.querySelector('[data-page=${page}]').click()`);
   await sleep(1200);
   await shot(page);
@@ -174,5 +181,19 @@ await shot('settings');
 await web.run(`document.querySelector('[data-act=close-sheet]').click()`);
 await sleep(1000);
 await shot('tactile');
+
+await web.run(`document.querySelector('[data-act=settings]').click()`);
+await web.run(`document.querySelector('a[href$="/releases/latest"]').click()`);
+await until(
+  'browser to open',
+  () => !/ResumedActivity:.*kharchapaani/.test(adb('shell', 'dumpsys', 'activity', 'activities')),
+);
+step('Check for updates opens outside the app');
 web.close();
+
+// Not a failure, because emulators without a GPU can be this slow by themselves.
+const freezes = adb('logcat', '-d')
+  .split('\n')
+  .filter((l) => /ANR in|Reason: Input dispatching/.test(l));
+if (freezes.length) console.warn(`::warning::Android reported a freeze: ${freezes.join(' | ')}`);
 console.log('All emulator checks passed');

@@ -70,6 +70,15 @@ You may see "Restricted setting" or "App was denied access to SMS". Allow it for
 
 **A message was not recognised?** [Report the format](https://github.com/vivekx01/kharchapaani/issues/new?template=sms.yml) with your personal details replaced.
 
+## Updating
+
+KharchaPaani has no internet permission, so it cannot look for updates itself. There are two ways to get them:
+
+- **By hand:** tap **Settings → Check for updates** to open the latest release in your browser (from version 0.2.0), or [download the latest APK](https://github.com/vivekx01/kharchapaani/releases/latest/download/KharchaPaani.apk).
+- **With notifications:** install [Obtainium](https://github.com/ImranR98/Obtainium), tap **Add App** and enter `https://github.com/vivekx01/kharchapaani`. It checks for new releases and offers to install them.
+
+Install the new version **over** the old one. Your data and SMS setting stay. Do not uninstall first, because that deletes your data. Exporting a backup before updating is still a good habit.
+
 ## Using the app without SMS access
 
 Everything except automatic capture works without it. You can type expenses such as `Swiggy 340`, or open **Expenses → Smart Capture** to paste a bank message or import a CSV statement.

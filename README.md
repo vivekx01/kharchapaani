@@ -13,8 +13,8 @@
 
 <p align="center">
   <img src="docs/screenshots/home.png" width="24%" alt="Home screen with total balance and Safe to Spend" />
-  <img src="docs/screenshots/expenses.png" width="24%" alt="Expenses with quick entry and search" />
-  <img src="docs/screenshots/emis.png" width="24%" alt="EMI tracker with a six month forecast" />
+  <img src="docs/screenshots/expenses.png" width="24%" alt="Transactions, with tabs for bills and udhaar" />
+  <img src="docs/screenshots/gullak.png" width="24%" alt="Gullak with savings goals and a SIP estimator" />
   <img src="docs/screenshots/tactile.png" width="24%" alt="Home screen in the orange Tactile theme" />
 </p>
 
@@ -29,14 +29,17 @@
 
 ## Features
 
-- **Safe to Spend:** what is left until payday, after spending and unpaid EMIs, with a daily figure.
+- **Safe to Spend:** what is left after card dues, unpaid bills and EMIs, udhaar you owe and savings goals, with a daily figure until payday.
 - **Quick entry:** type `Swiggy 340`, `chai 30 cash` or `Dinner 2400 split 4`.
 - **Bank SMS capture (optional):** adds transactions as messages arrive, even while the app is closed. Anything unclear waits for your review.
 - **Statement import:** reads CSV statements and skips what you already have.
 - **EMIs:** progress, end dates and a six month forecast.
-- **Udhaar:** split a bill, see who owes you, and settle without inflating your income.
+- **Monthly bills:** due dates and one-tap payment, without counting a bank SMS for the same payment twice.
+- **Udhaar:** split a bill, or track what you lent and borrowed, and settle without inflating your income.
+- **Gullak:** savings goals, savings rate, no-spend streak and a SIP estimator.
 - **Cards, wallets and cash:** paying a card bill never counts as spending twice.
-- **Two themes:** AMOLED Glass and Tactile.
+- **Undo:** one tap takes back a change.
+- **Your style:** AMOLED Glass or Tactile with four LED colours, and five slang packs from Marathi to plain English.
 
 ## Privacy
 
@@ -51,6 +54,10 @@ You need Android 8.0 or newer.
 3. Optional: turn on **Settings → Bank SMS → Add transactions automatically**.
 
 The [**install guide**](docs/install.md) covers each step and what to do if Android blocks one. The app also works without SMS access.
+
+### Updates
+
+The app cannot check for updates itself, because it has no internet access. Tap **Settings → Check for updates**, or let [Obtainium](docs/install.md#updating) tell you about new versions. Installing an update keeps your data.
 
 <details>
 <summary><strong>Verify a download</strong></summary>

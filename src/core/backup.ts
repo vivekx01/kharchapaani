@@ -1,8 +1,22 @@
 import { isValidISO, toISO } from './dates';
 import { emptyState, openToReach } from './demo';
-import type { Account, AccountType, AppState, Emi, ReviewItem, Transaction, TxDraft, TxType } from './types';
+import {
+  LEDS,
+  VIBES,
+  type Account,
+  type AccountType,
+  type AppState,
+  type Bill,
+  type Emi,
+  type Goal,
+  type Loan,
+  type ReviewItem,
+  type Transaction,
+  type TxDraft,
+  type TxType,
+} from './types';
 
-export const BACKUP_VERSION = 1;
+export const BACKUP_VERSION = 2;
 
 type Raw = Record<string, unknown>;
 const isObject = (v: unknown): v is Raw => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -51,7 +65,8 @@ function readAccount(a: Raw): Account {
 
 function readTransaction(t: Raw): Transaction | null {
   const type = TX_TYPES.includes(t.type as TxType) ? (t.type as TxType) : 'expense';
-  const amount = type === 'adjustment' ? num(t.amount) : Math.abs(num(t.amount));
+  const signed = type === 'adjustment' || type === 'settlement';
+  const amount = signed ? num(t.amount) : Math.abs(num(t.amount));
   if (!amount || !isValidISO(str(t.date)) || !str(t.id)) return null;
   const split = isObject(t.split)
     ? {
@@ -59,7 +74,7 @@ function readTransaction(t: Raw): Transaction | null {
         person: str(t.split.person, 'Friends'),
       }
     : undefined;
-  const optional = (key: 'toAccountId' | 'ref' | 'linkedTxId' | 'emiId') =>
+  const optional = (key: 'toAccountId' | 'ref' | 'linkedTxId' | 'emiId' | 'billId' | 'loanId') =>
     str(t[key]) ? { [key]: str(t[key]) } : {};
   return {
     id: str(t.id),
@@ -79,6 +94,8 @@ function readTransaction(t: Raw): Transaction | null {
     ...optional('ref'),
     ...optional('linkedTxId'),
     ...optional('emiId'),
+    ...optional('billId'),
+    ...optional('loanId'),
   };
 }
 
@@ -106,10 +123,41 @@ function readEmi(e: Raw): Emi {
   };
 }
 
+const readBill = (b: Raw): Bill => ({
+  id: str(b.id),
+  name: str(b.name, 'Bill') || 'Bill',
+  amount: Math.max(0, num(b.amount)),
+  dueDay: day(b.dueDay, 10),
+  accountId: str(b.accountId),
+  createdAt: num(b.createdAt),
+});
+
+const readLoan = (l: Raw): Loan => ({
+  id: str(l.id),
+  person: str(l.person, 'Friend') || 'Friend',
+  direction: l.direction === 'dena' ? 'dena' : 'lena',
+  amount: Math.max(0, num(l.amount)),
+  note: str(l.note),
+  createdAt: num(l.createdAt),
+  ...(isValidISO(str(l.settledOn)) && { settledOn: str(l.settledOn) }),
+});
+
+const readGoal = (g: Raw): Goal => ({
+  id: str(g.id),
+  name: str(g.name, 'Goal') || 'Goal',
+  target: Math.max(1, num(g.target, 1)),
+  saved: Math.max(0, num(g.saved)),
+  createdAt: num(g.createdAt),
+});
+
+const clamp = (v: unknown, fallback: number, min: number, max: number) =>
+  Math.min(max, Math.max(min, num(v, fallback)));
+
 /** Rebuilds state from untrusted data, keeping only fields the app knows. */
 export function readState(raw: Raw): AppState {
   const base = emptyState();
   const p = isObject(raw.profile) ? raw.profile : {};
+  const sip = isObject(raw.sip) ? raw.sip : {};
   const accounts = list(raw.accounts)
     .map(readAccount)
     .filter((a) => a.id);
@@ -120,6 +168,9 @@ export function readState(raw: Raw): AppState {
     profile: {
       name: str(p.name).slice(0, 60),
       theme: p.theme === 'tactile' || p.theme === 'notboring' ? 'tactile' : 'amoled',
+      led: LEDS.find((l) => l === p.led) ?? base.profile.led,
+      vibe: VIBES.find((v) => v === p.vibe) ?? base.profile.vibe,
+      tourSeen: p.tourSeen === true,
       soundEnabled: p.soundEnabled !== false,
       salaryCycleDay: day(p.salaryCycleDay, 1),
       monthlyBudget: Math.max(0, num(p.monthlyBudget, base.profile.monthlyBudget)),
@@ -131,6 +182,20 @@ export function readState(raw: Raw): AppState {
     emis: list(raw.emis)
       .map(readEmi)
       .filter((e) => e.id),
+    bills: list(raw.bills)
+      .map(readBill)
+      .filter((b) => b.id && b.amount > 0 && known.has(b.accountId)),
+    loans: list(raw.loans)
+      .map(readLoan)
+      .filter((l) => l.id && l.amount > 0),
+    goals: list(raw.goals)
+      .map(readGoal)
+      .filter((g) => g.id),
+    sip: {
+      monthly: clamp(sip.monthly, base.sip.monthly, 500, 100000),
+      rate: clamp(sip.rate, base.sip.rate, 1, 30),
+      years: clamp(sip.years, base.sip.years, 1, 40),
+    },
     review: list(raw.review).flatMap((r): ReviewItem[] => {
       const draft = readDraft(r.draft);
       const e = isObject(r.emi) ? readEmi({ ...r.emi, id: 'draft' }) : null;

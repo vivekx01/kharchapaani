@@ -8,15 +8,15 @@ export interface Backend {
   apply(puts: StoredRecord[], deletes: Omit<StoredRecord, 'json'>[]): Promise<void>;
 }
 
-const LISTS = ['accounts', 'transactions', 'emis', 'review'] as const;
+const LISTS = ['accounts', 'transactions', 'emis', 'bills', 'loans', 'goals', 'review'] as const;
 const keyOf = (collection: string, id: string) => `${collection}\n${id}`;
 
 export function toRecords(state: AppState): Map<string, StoredRecord> {
   const out = new Map<string, StoredRecord>();
   const put = (collection: string, id: string, value: unknown) =>
     out.set(keyOf(collection, id), { collection, id, json: JSON.stringify(value) });
-  const { onboarded, demoMode, profile } = state;
-  put('meta', 'app', { onboarded, demoMode, profile });
+  const { onboarded, demoMode, profile, sip } = state;
+  put('meta', 'app', { onboarded, demoMode, profile, sip });
   for (const list of LISTS) state[list].forEach((item) => put(list, item.id, item));
   for (const s of state.seen) put('seen', s, 1);
   return out;
@@ -24,7 +24,8 @@ export function toRecords(state: AppState): Map<string, StoredRecord> {
 
 export function fromRecords(records: StoredRecord[]): AppState {
   if (!records.length) return emptyState();
-  const raw: Record<string, unknown[]> = { accounts: [], transactions: [], emis: [], review: [], seen: [] };
+  const raw: Record<string, unknown[]> = { seen: [] };
+  for (const name of LISTS) raw[name] = [];
   let meta: object = {};
   for (const r of records) {
     if (r.collection === 'meta') meta = JSON.parse(r.json) as object;
@@ -33,10 +34,7 @@ export function fromRecords(records: StoredRecord[]): AppState {
   }
   const byAge = (key: string) => (a: unknown, b: unknown) =>
     Number((a as Record<string, unknown>)[key]) - Number((b as Record<string, unknown>)[key]);
-  raw.accounts!.sort(byAge('openedAt'));
-  raw.emis!.sort(byAge('createdAt'));
-  raw.transactions!.sort(byAge('createdAt'));
-  raw.review!.sort(byAge('createdAt'));
+  for (const name of LISTS) raw[name]!.sort(byAge(name === 'accounts' ? 'openedAt' : 'createdAt'));
   return readState({ ...raw, ...meta });
 }
 

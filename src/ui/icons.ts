@@ -7,10 +7,13 @@ export const icons = {
   home: svg(
     html`<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9.5"/><path d="M9 21v-6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6"/>`,
   ),
-  rupee: svg(html`<path d="M6 4h12"/><path d="M6 9h12"/><path d="M6 4h3a5 5 0 0 1 0 10H6l8 7"/>`),
+  rupee: svg(html`<path d="M6 3h12M6 8h12M6 13l8.5 8M6 13h3c6.667 0 6.667-10 0-10"/>`),
   card: svg(html`<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/>`),
   calendar: svg(
     html`<rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/>`,
+  ),
+  gullak: svg(
+    html`<path d="M19 5c-1.5 0-2.8 1.4-3 2-3.5-1.5-11-.3-11 5 0 1.8 0 3 2 4.5V20h4v-2h3v2h4v-4c1-.5 1.7-1 2-2h2v-4h-2c0-1-.5-1.5-1-2V5z"/><circle cx="16" cy="11" r=".8" fill="currentColor"/>`,
   ),
   plus: svg(html`<path d="M12 5v14M5 12h14"/>`, 26),
   settings: svg(

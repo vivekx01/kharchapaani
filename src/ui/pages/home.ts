@@ -1,6 +1,6 @@
 import { CATEGORIES, categoryIcon } from '../../core/categories';
-import { formatShortDate, fromISO } from '../../core/dates';
-import { settlementOf, sortedTransactions } from '../../core/ledger';
+import { formatShortDate } from '../../core/dates';
+import { openLoans, settlementOf, sortedTransactions } from '../../core/ledger';
 import { computeMetrics, personalShare } from '../../core/metrics';
 import { formatINR } from '../../core/money';
 import type { Transaction } from '../../core/types';
@@ -8,11 +8,8 @@ import { app, today } from '../app';
 import { rolling } from '../effects';
 import { html, type Html } from '../html';
 import { icons } from '../icons';
-
-function greeting(): string {
-  const h = new Date().getHours();
-  return h < 12 ? 'Good morning!' : h < 17 ? 'Good afternoon!' : 'Good evening!';
-}
+import { say } from '../vibes';
+import { pageHeader } from './header';
 
 export function transactionRow(tx: Transaction): Html {
   const account = app.state.accounts.find((a) => a.id === tx.accountId);
@@ -22,11 +19,18 @@ export function transactionRow(tx: Transaction): Html {
     expense: '-',
     income: '+',
     refund: '+',
-    settlement: '+',
+    settlement: tx.amount < 0 ? '-' : '+',
     transfer: '⇄ ',
     adjustment: tx.amount < 0 ? '-' : '+',
   }[tx.type];
-  const tone = tx.type === 'settlement' ? 'income' : tx.type === 'adjustment' ? 'transfer' : tx.type;
+  const tone =
+    tx.type === 'settlement'
+      ? tx.amount < 0
+        ? 'expense'
+        : 'income'
+      : tx.type === 'adjustment'
+        ? 'transfer'
+        : tx.type;
   const badges = [
     account?.type === 'cash' && html`<span class="micro-badge b-cash">Cash</span>`,
     tx.split && html`<span class="micro-badge b-split">${settled ? 'Settled' : 'Split'}</span>`,
@@ -53,48 +57,37 @@ export function transactionRow(tx: Transaction): Html {
 export function renderHome(): Html {
   const { state } = app;
   const m = computeMetrics(state, today());
-  const name = state.profile.name || 'there';
   const list = sortedTransactions(state)
     .filter((t) => app.homeCategory === 'All' || t.category === app.homeCategory)
     .slice(0, 8);
-  const firstPending = m.pending[0];
-  const day = (iso: string) => String(fromISO(iso).getDate()).padStart(2, '0');
+  const people = [...m.pending.map((t) => t.split!.person), ...openLoans(state, 'lena').map((l) => l.person)];
   const used = Math.round((m.spent / Math.max(1, state.profile.monthlyBudget)) * 100);
 
   return html`
-    <header class="top-header">
-      <div class="grow">
-        <div class="greeting-sub"><span>${greeting()}</span></div>
-        <h1 class="brand-title truncate">${name}</h1>
-      </div>
-      <div class="header-actions">
-        <span class="mono-tag">Cycle ${day(m.cycle.start)}→${day(m.cycle.end)}</span>
-        <button class="icon-btn" data-act="settings" aria-label="Settings">${icons.settings}</button>
-      </div>
-    </header>
+    ${pageHeader(state.profile.name || 'KharchaPaani', say('greet'))}
 
     ${
       state.demoMode &&
       html`
       <div class="demo-banner">
-        <span>✦ <strong>You're exploring sample data</strong></span>
+        <span>✦ You're exploring sample data</span>
         <button class="btn btn-primary btn-sm" data-act="start-fresh">Start fresh</button>
       </div>`
     }
 
     <div class="hero-tilt-stage">
-      <section class="hero-balance-card" id="hero">
+      <section class="hero-balance-card" id="hero" data-tour="hero">
         <div class="hero-glint"></div>
-        <div class="hero-label-row"><span>Total Balance</span></div>
-        <div class="hero-amount-display hero-num extruded">${rolling(formatINR(m.net))}</div>
+        <div class="hero-label-row"><span>${say('balance')}</span></div>
+        <div class="hero-amount-display hero-num">${rolling(formatINR(m.net))}</div>
         <div class="hero-sub-grid">
           <div class="hero-sub-tile">
             <div class="hero-sub-icon inc">${icons.in}</div>
-            <div><div class="label">Income</div><div class="hero-num sub-title">${rolling(formatINR(m.income))}</div></div>
+            <div class="grow"><div class="tile-label truncate">${say('income')}</div><div class="tile-value">${rolling(formatINR(m.income))}</div></div>
           </div>
           <div class="hero-sub-tile">
             <div class="hero-sub-icon exp">${icons.out}</div>
-            <div><div class="label">Expenses</div><div class="hero-num sub-title">${rolling(formatINR(m.spent))}</div></div>
+            <div class="grow"><div class="tile-label truncate">${say('spends')}</div><div class="tile-value">${rolling(formatINR(m.spent))}</div></div>
           </div>
         </div>
       </section>
@@ -112,50 +105,46 @@ export function renderHome(): Html {
       </div>`
     }
 
-    <section class="card pulse-card">
+    <section class="card pulse-card" data-tour="safe">
       <div class="row gap-b">
         <div>
-          <div class="muted">Safe to Spend</div>
-          <div class="hero-num fig pos">${rolling(formatINR(m.safeToSpend))}</div>
+          <div class="muted">${say('safe')}</div>
+          <div class="hero-num fig acc">${rolling(formatINR(m.safeToSpend))}</div>
         </div>
         <div class="right">
           <div class="tabular strong">${formatINR(m.dailySafe)}/day</div>
-          <div class="muted">⚡ ${m.upiShare}% UPI • ${m.cycle.daysLeft}d left</div>
+          <div class="safe-meta">⚡ ${used}% budget • ${m.cycle.daysLeft}d left</div>
         </div>
       </div>
       <div class="progress-track" role="img" aria-label="${used}% of your monthly budget used">
         <div class="progress-fill ${used > 100 ? 'danger' : used > 85 ? 'warn' : ''}" style="width:${Math.min(100, used)}%"></div>
       </div>
-      <div class="muted gap-t">${formatINR(m.spent)} of your ${formatINR(state.profile.monthlyBudget)} budget</div>
+      <div class="muted gap-t">${formatINR(m.spent)} / ${formatINR(state.profile.monthlyBudget)} ${say('budgetUsed')}</div>
     </section>
 
     ${
-      firstPending?.split &&
+      m.lena > 0 &&
       html`
-      <div class="udhaar-strip">
-        <div class="grow">
-          <div class="label inf">🤝 Pending Udhaar</div>
-          <div class="strong">${firstPending.split.person} ${m.pending.length > 1 && html`+ ${m.pending.length - 1} more `}owe <span class="tabular pos">${formatINR(m.recoverable)}</span></div>
+      <div class="udhaar-strip" data-tour="udhaar">
+        <div class="grow" data-act="page" data-page="expenses" data-tab="udhaar" role="button" tabindex="0">
+          <div class="label inf">🤝 ${say('udhaar')}</div>
+          <div class="strong">${people[0]}${people.length > 1 && html` + ${people.length - 1} more`} owe <span class="tabular acc">${formatINR(m.lena)}</span></div>
         </div>
-        ${
-          m.pending.length === 1
-            ? html`<button class="btn btn-primary btn-sm" data-act="settle" data-id="${firstPending.id}">Mark Settled</button>`
-            : html`<button class="btn btn-primary btn-sm" data-act="show-udhaar">View</button>`
-        }
+        <button class="btn btn-primary btn-sm" data-act="settle-all">${say('settle')}</button>
       </div>`
     }
 
     <div class="section-header">
-      <h2 class="section-title">Transactions</h2>
-      <button class="link-accent" data-act="page" data-page="expenses">See all →</button>
+      <h2 class="section-title">${say('recent')}</h2>
+      <button class="link-accent" data-act="page" data-page="expenses">${say('seeAll')}</button>
     </div>
     <div class="pills-scroll">
       ${['All', ...CATEGORIES.map((c) => c.id)].map(
         (c) => html`
-        <button class="cat-pill ${app.homeCategory === c ? 'active' : ''}" data-act="home-category" data-value="${c}" aria-pressed="${String(app.homeCategory === c)}">${c !== 'All' && categoryIcon(c)} ${c}</button>`,
+        <button class="cat-pill ${app.homeCategory === c ? 'active' : ''}" data-act="home-category" data-value="${c}" aria-pressed="${String(app.homeCategory === c)}">${c}</button>`,
       )}
     </div>
     <section class="card tx-list-container">
-      ${list.length ? list.map(transactionRow) : html`<div class="empty-state">${app.homeCategory === 'All' ? 'Nothing here yet. Tap + to add your first transaction.' : `Nothing in ${app.homeCategory} yet.`}</div>`}
+      ${list.length ? list.map(transactionRow) : html`<div class="empty-state">${app.homeCategory === 'All' ? say('empty') : `Nothing in ${app.homeCategory} yet.`}</div>`}
     </section>`;
 }
