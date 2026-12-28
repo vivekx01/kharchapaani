@@ -190,7 +190,9 @@ describe('metrics', () => {
     const m = computeMetrics(demoState(TODAY), TODAY);
     expect(m.emis.map((e) => e.monthsToFinish)).toEqual([4, 9, 1]);
     expect(m.emis.map((e) => e.overdue)).toEqual([false, true, false]);
-    expect(emiForecast(m.activeEmis)).toEqual([18383, 15183, 15183, 15183, 6850, 6850]);
+    expect(emiForecast(m.activeEmis)).toEqual([10050, 18383, 15183, 15183, 15183, 6850]);
+    const owed = m.activeEmis.reduce((n, e) => n + e.remaining * e.emi.monthlyAmount, 0);
+    expect(emiForecast(m.activeEmis, 24).reduce((a, b) => a + b, 0)).toBe(owed);
   });
 
   it('keeps past payments when an EMI is removed', () => {
@@ -327,7 +329,8 @@ describe('backups', () => {
     s.profile.led = 'cyan';
     s.sip.monthly = 2500;
     const back = importBackup(exportBackup(s));
-    for (const key of ['bills', 'loans', 'goals', 'sip'] as const) expect(back[key]).toEqual(s[key]);
+    for (const key of ['bills', 'loans', 'goals', 'impulses', 'game', 'sip'] as const)
+      expect(back[key]).toEqual(s[key]);
     expect(back.profile).toMatchObject({ vibe: 'marathi', led: 'cyan' });
     expect(snapshot(back)).toEqual(snapshot(s));
   });

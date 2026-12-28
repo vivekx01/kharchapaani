@@ -21,6 +21,9 @@ export const app = {
   captureOpen: false,
   captureTab: 'sms' as 'sms' | 'csv',
   calculatorOpen: false,
+  /** Open sections of the Gullak page. */
+  panels: new Set<string>(),
+  sipCustom: false,
   smsEnabled: false,
   /** A newer version to offer on the home screen. */
   update: null as string | null,
@@ -42,6 +45,11 @@ export const redraw = (roll = false) => render(roll);
 export async function commit(roll = true): Promise<boolean> {
   dropUndo();
   render(roll);
+  return save();
+}
+
+/** Saves without redrawing, so a field being typed in keeps its focus. */
+export async function save(): Promise<boolean> {
   try {
     await store.save(app.state);
     return true;

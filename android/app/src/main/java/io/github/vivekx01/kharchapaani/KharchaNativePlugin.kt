@@ -2,6 +2,7 @@ package io.github.vivekx01.kharchapaani
 
 import android.Manifest
 import android.provider.Telephony
+import android.util.Base64
 import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
 import com.getcapacitor.PermissionState
@@ -130,6 +131,18 @@ class KharchaNativePlugin : Plugin() {
     @PluginMethod
     fun latestVersion(call: PluginCall) {
         thread { call.attempt { call.resolve(JSObject().put("version", UpdateCheck.latestVersion())) } }
+    }
+
+    @PluginMethod
+    fun savePicture(call: PluginCall) {
+        val name = call.getString("name") ?: return call.reject("No name")
+        val data = call.getString("data") ?: return call.reject("No picture")
+        thread {
+            call.attempt {
+                val saved = Pictures.save(context, name, Base64.decode(data, Base64.DEFAULT))
+                call.resolve(JSObject().put("saved", saved))
+            }
+        }
     }
 
     private fun messages(list: List<QueuedSms>): JSObject {

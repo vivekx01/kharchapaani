@@ -1,5 +1,13 @@
 import { daysBetween, debitDateInCycle, getCycle, inCycle, toISO, type Cycle } from './dates';
-import { addTransaction, emiPayments, getBalances, openLoans, paidMonths, pendingSplits } from './ledger';
+import {
+  addTransaction,
+  deleteTransaction,
+  emiPayments,
+  getBalances,
+  openLoans,
+  paidMonths,
+  pendingSplits,
+} from './ledger';
 import { round2 } from './money';
 import type { AppState, Bill, Emi, ISODate, Sip, Transaction } from './types';
 
@@ -50,17 +58,41 @@ export function payEmi(state: AppState, emiId: string, today: ISODate): Transact
   });
 }
 
+/**
+ * Takes back this cycle's instalment. A payment that came from the bank stays in
+ * the list and is only unlinked. Returns whether the app itself had recorded it.
+ */
+export function undoEmi(state: AppState, emiId: string, today: ISODate): boolean {
+  const emi = state.emis.find((e) => e.id === emiId);
+  if (!emi) return false;
+  const cycle = getCycle(today, state.profile.salaryCycleDay);
+  const payment = emiPayments(state, emiId).find((t) => inCycle(t.date, cycle));
+  if (!payment) {
+    if (emi.alreadyPaidOn !== undefined && inCycle(emi.alreadyPaidOn, cycle)) {
+      delete emi.alreadyPaidOn;
+      emi.paidBefore = Math.max(0, emi.paidBefore - 1);
+    }
+    return false;
+  }
+  if (payment.source === 'emi') deleteTransaction(state, payment.id);
+  else delete payment.emiId;
+  return payment.source === 'emi';
+}
+
 export interface BillStatus {
   bill: Bill;
   paid: boolean;
   due: ISODate;
   overdue: boolean;
+  /** Not due until a later cycle, so nothing is set aside for it yet. */
+  later: boolean;
 }
 
 export function billStatus(state: AppState, bill: Bill, today: ISODate, cycle: Cycle): BillStatus {
-  const paid = state.transactions.some((t) => t.billId === bill.id && inCycle(t.date, cycle));
-  const due = debitDateInCycle(cycle, bill.dueDay);
-  return { bill, paid, due, overdue: !paid && today > due };
+  const paid = state.transactions.some((t) => t.billId === bill.id && (bill.once || inCycle(t.date, cycle)));
+  const monthly = debitDateInCycle(cycle, bill.dueDay);
+  const due = bill.startsOn && (bill.once || monthly < bill.startsOn) ? bill.startsOn : monthly;
+  return { bill, paid, due, overdue: !paid && today > due, later: !paid && due > cycle.end };
 }
 
 /**
@@ -75,7 +107,9 @@ export function payBill(
   const bill = state.bills.find((b) => b.id === billId);
   if (!bill) return undefined;
   const cycle = getCycle(today, state.profile.salaryCycleDay);
-  if (billStatus(state, bill, today, cycle).paid) return undefined;
+  const status = billStatus(state, bill, today, cycle);
+  // Paying a monthly bill before its cycle would leave it unpaid when that cycle starts.
+  if (status.paid || (status.later && !bill.once)) return undefined;
   const words = bill.name.toLowerCase().match(/[a-z]{3,}/g) ?? [];
   const existing = state.transactions.find(
     (t) =>
@@ -106,19 +140,28 @@ export function payBill(
   return { tx, linked: false };
 }
 
+/** The last day you chose to spend, leaving out bills, EMIs and days covered by a freeze. */
+export function lastChosenSpend(state: AppState, today: ISODate): ISODate | undefined {
+  const frozen = new Set(state.game.freezes.map((f) => f.day));
+  return state.transactions
+    .filter(
+      (t) =>
+        t.type === 'expense' &&
+        !t.billId &&
+        t.category !== 'Bills' &&
+        t.category !== 'EMI' &&
+        t.date <= today &&
+        !frozen.has(t.date),
+    )
+    .map((t) => t.date)
+    .sort()
+    .at(-1);
+}
+
 /** Days since you last chose to spend. Bills and EMIs do not break a streak. */
 export function noSpendStreak(state: AppState, today: ISODate): number {
-  const chosen = state.transactions.filter(
-    (t) =>
-      t.type === 'expense' && !t.billId && t.category !== 'Bills' && t.category !== 'EMI' && t.date <= today,
-  );
   const started = state.accounts.map((a) => toISO(new Date(a.openedAt)));
-  const since = chosen.length
-    ? chosen
-        .map((t) => t.date)
-        .sort()
-        .at(-1)
-    : started.sort()[0];
+  const since = lastChosenSpend(state, today) ?? started.sort()[0];
   return since ? Math.max(0, daysBetween(since, today)) : 0;
 }
 
@@ -157,8 +200,13 @@ export function computeMetrics(state: AppState, today: ISODate) {
 
   const pending = pendingSplits(state);
   const recoverable = sum(pending.map((t) => t.split?.recoverable ?? 0));
-  const bills = state.bills.map((b) => billStatus(state, b, today, cycle));
-  const billsUnpaid = sum(bills.filter((b) => !b.paid).map((b) => b.bill.amount));
+  const paidNow = new Set(cycleTx.map((t) => t.billId));
+  const bills = state.bills
+    .map((b) => billStatus(state, b, today, cycle))
+    // A one-time bill leaves the list in the cycle after it is paid.
+    .filter((b) => !(b.bill.once && b.paid && !paidNow.has(b.bill.id)));
+  const billsUnpaid = sum(bills.filter((b) => !b.paid && !b.later).map((b) => b.bill.amount));
+  const regretted = sum(expenses.filter((t) => t.mood === 'regret').map(personalShare));
   const lena = round2(recoverable + sum(openLoans(state, 'lena').map((l) => l.amount)));
   const dena = sum(openLoans(state, 'dena').map((l) => l.amount));
   const gullak = sum(state.goals.map((g) => g.saved));
@@ -183,6 +231,7 @@ export function computeMetrics(state: AppState, today: ISODate) {
     pending,
     bills,
     billsUnpaid,
+    regretted,
     lena,
     dena,
     gullak,
@@ -192,10 +241,14 @@ export function computeMetrics(state: AppState, today: ISODate) {
   };
 }
 
-/** EMI outflow for each of the next `months` calendar months. */
+/** EMIs still to pay in this month and each of the ones after it. */
 export const emiForecast = (active: EmiStatus[], months = 6): number[] =>
   Array.from({ length: months }, (_, i) =>
-    sum(active.filter((e) => e.monthsToFinish > i).map((e) => e.emi.monthlyAmount)),
+    sum(
+      active
+        .filter((e) => (i === 0 ? !e.paidThisCycle : e.monthsToFinish >= i))
+        .map((e) => e.emi.monthlyAmount),
+    ),
   );
 
 export function calculateEmi(principal: number, annualRate: number, months: number) {

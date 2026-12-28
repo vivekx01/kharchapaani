@@ -175,6 +175,17 @@ for (const page of ['expenses', 'banks', 'emis', 'gullak']) {
   await shot(page);
 }
 await web.run(`document.querySelector('[data-page=home]').click()`);
+await web.run(`document.querySelector('[data-act=wrapped]').click()`);
+await sleep(1000);
+await shot('wrapped');
+await web.run(`document.querySelector('#save').click()`);
+await until('picture to save', () =>
+  web.run(`document.querySelector('#toasts')?.textContent.includes('Saved to Pictures')`),
+);
+if (!adb('shell', 'ls', '/sdcard/Pictures/KharchaPaani').includes('kharchapaani-wrapped-'))
+  throw new Error('The Wrapped picture is not in the gallery folder');
+step('the Wrapped picture saves to the gallery');
+await web.run(`document.querySelector('[data-act=close-sheet]').click()`);
 await web.run(`document.querySelector('[data-act=settings]').click()`);
 await web.run(`document.querySelector('[data-theme-id=tactile]').click()`);
 await sleep(1000);

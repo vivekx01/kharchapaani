@@ -4,23 +4,22 @@ import { formatINR } from '../../core/money';
 import { app, today } from '../app';
 import { rolling } from '../effects';
 import { html, type Html } from '../html';
+import { emiMethod } from '../sheets/emi';
 import { say } from '../vibes';
 import { pageHeader } from './header';
 
 function chart(bars: { label: string; amount: number }[]): Html {
   const max = Math.max(1, ...bars.map((b) => b.amount));
-  const short = (n: number) => (n >= 1000 ? `₹${Math.round(n / 1000)}k` : `₹${Math.round(n)}`);
+  const short = (n: number) => (n >= 1000 ? `₹${Number((n / 1000).toFixed(1))}k` : `₹${Math.round(n)}`);
   return html`
-    <svg viewBox="0 0 360 112" class="chart" role="img" aria-label="${bars.map((b) => `${b.label} ${formatINR(b.amount)}`).join(', ')}">
-      ${bars.map((b, i) => {
-        const x = 18 + i * 58;
-        const h = b.amount > 0 ? Math.max(10, Math.round((b.amount / max) * 66)) : 4;
-        return html`
-          <text x="${x + 16}" y="${82 - h}" text-anchor="middle" fill="var(--text-secondary)" font-size="10.5" font-family="var(--font-mono)">${short(b.amount)}</text>
-          <rect x="${x}" y="${88 - h}" width="32" height="${h}" rx="6" fill="${b.amount > 0 ? 'var(--accent)' : 'rgba(255,255,255,0.12)'}" />
-          <text x="${x + 16}" y="106" text-anchor="middle" fill="var(--text-secondary)" font-size="11">${b.label}</text>`;
-      })}
-    </svg>`;
+    <div class="emi-bars" role="img" aria-label="${bars.map((b) => `${b.label} ${formatINR(b.amount)}`).join(', ')}">
+      ${bars.map(
+        (b) => html`
+        <div class="emi-bar"><span>${short(b.amount)}</span>
+          <div class="emi-bar-track"><div class="emi-bar-fill" style="height:${b.amount > 0 ? Math.max(6, Math.round((b.amount / max) * 100)) : 0}%"></div></div>
+          <span>${b.label}</span></div>`,
+      )}
+    </div>`;
 }
 
 function card(s: EmiStatus): Html {
@@ -36,7 +35,7 @@ function card(s: EmiStatus): Html {
       <div class="row gap-b" style="align-items:flex-start">
         <div class="grow">
           <div class="strong">${emi.name}</div>
-          <div class="muted">${[emi.lender, emi.emiType, `Day ${emi.debitDay}`].filter(Boolean).join(' • ')}</div>
+          <div class="muted">${[emi.lender, emiMethod(emi.emiType), `Day ${emi.debitDay}`].filter(Boolean).join(' • ')}</div>
         </div>
         <span class="finish-pill">${s.remaining === 0 ? 'Paid off ✓' : `Ends ${monthLabel(today(), s.monthsToFinish)}`}</span>
       </div>
@@ -49,6 +48,7 @@ function card(s: EmiStatus): Html {
         <span class="muted">${s.paid} / ${emi.totalMonths} paid (${s.remaining} left)</span>
         <div class="row-start">
           ${s.remaining > 0 && !s.paidThisCycle && html`<button class="btn btn-primary btn-sm" data-act="pay-emi" data-id="${emi.id}">Mark Paid</button>`}
+          ${s.paidThisCycle && html`<button class="btn btn-ghost btn-sm" data-act="undo-emi" data-id="${emi.id}">↩ Undo</button>`}
           <button class="btn btn-ghost btn-sm" data-act="edit-emi" data-id="${emi.id}">Edit</button>
         </div>
       </div>
@@ -60,7 +60,7 @@ export function renderEmis(): Html {
   const m = computeMetrics(app.state, now);
   const soonest = [...m.activeEmis].sort((a, b) => a.monthsToFinish - b.monthsToFinish)[0];
   const bars = emiForecast(m.activeEmis).map((amount, i) => ({
-    label: monthLabel(now, i + 1, false),
+    label: monthLabel(now, i, false),
     amount,
   }));
   return html`
@@ -78,7 +78,7 @@ export function renderEmis(): Html {
       m.activeEmis.length > 0 &&
       html`
       <section class="card pad gap-b">
-        <div class="row"><span class="strong">Next 6 months</span><span class="muted">${monthLabel(now, 1)} – ${monthLabel(now, 6)}</span></div>
+        <div class="row"><span class="strong">Next 6 months</span><span class="muted">${monthLabel(now, 0)} – ${monthLabel(now, 5)}</span></div>
         ${chart(bars)}
       </section>`
     }

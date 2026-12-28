@@ -17,6 +17,19 @@ import {
 } from '../sheet';
 import { sound } from '../sound';
 
+const METHODS: [string, string][] = [
+  ['Bank NACH', 'Bank auto-debit'],
+  ['Credit Card EMI', 'Credit card'],
+];
+const CUSTOM = '__custom__';
+export const emiMethod = (type: string): string => METHODS.find(([id]) => id === type)?.[1] ?? type;
+
+/** The usual methods, any the user has already made up, and a way to add another. */
+const methods = (): [string, string][] => {
+  const own = new Set(app.state.emis.map((e) => e.emiType).filter((t) => t && emiMethod(t) === t));
+  return [...METHODS, ...[...own].map((t): [string, string] => [t, t]), [CUSTOM, '+ Something else']];
+};
+
 export function openEmiSheet(existing?: Emi, prefill?: EmiDraft, onSaved?: () => void): void {
   const { state } = app;
   const account = defaultAccount(state);
@@ -30,18 +43,9 @@ export function openEmiSheet(existing?: Emi, prefill?: EmiDraft, onSaved?: () =>
         ${block('What is it for?', input('name', from?.name ?? '', { placeholder: 'e.g. Phone, bike loan', maxlength: 60, required: '' }))}
         <div class="grid-2">
           ${block('Lender', input('lender', from?.lender ?? '', { placeholder: 'e.g. Bajaj Finance', maxlength: 40 }))}
-          ${block(
-            'Paid through',
-            select(
-              'emiType',
-              [
-                ['Bank NACH', 'Bank auto-debit'],
-                ['Credit Card EMI', 'Credit card'],
-              ],
-              existing?.emiType,
-            ),
-          )}
+          ${block('Paid through', select('emiType', methods(), existing?.emiType))}
         </div>
+        <div class="hidden" id="custom-method">${block('Name this payment method', input('customType', '', { placeholder: 'e.g. UPI mandate, cash', maxlength: 40 }))}</div>
         <div class="grid-2">
           ${block(
             'Account or card',
@@ -64,8 +68,13 @@ export function openEmiSheet(existing?: Emi, prefill?: EmiDraft, onSaved?: () =>
       </form>`,
   );
   const form = sheet.querySelector('form')!;
+  const method = form.elements.namedItem('emiType') as HTMLSelectElement;
+  method.onchange = () =>
+    sheet.querySelector('#custom-method')!.classList.toggle('hidden', method.value !== CUSTOM);
   form.onsubmit = (e) => {
     e.preventDefault();
+    const emiType = method.value === CUSTOM ? field(form, 'customType') : method.value;
+    if (!emiType) return toast('Name the payment method');
     const total = Math.max(1, Math.trunc(numberField(form, 'total')));
     const paid = Math.max(0, Math.trunc(numberField(form, 'paid')));
     if (paid > total) return toast('Paid months cannot be more than the total');
@@ -73,7 +82,7 @@ export function openEmiSheet(existing?: Emi, prefill?: EmiDraft, onSaved?: () =>
     const values = {
       name: field(form, 'name'),
       lender: field(form, 'lender'),
-      emiType: field(form, 'emiType'),
+      emiType,
       accountId: field(form, 'account'),
       monthlyAmount: numberField(form, 'monthly'),
       totalMonths: total,

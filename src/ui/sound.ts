@@ -1,11 +1,15 @@
+import type { SoundLevel } from '../core/types';
+
 /** Short synthesised interface sounds, tuned for phone speakers. There are no audio files. */
+const VOLUME: Record<SoundLevel, number> = { soft: 0.45, crisp: 0.8, loud: 1.25 };
 let context: AudioContext | null = null;
 let output: GainNode;
 let hiss: AudioBuffer;
-let enabled = () => false;
+let level: () => SoundLevel | null = () => null;
 
-export const setSoundCheck = (check: () => boolean): void => {
-  enabled = check;
+/** `current` returns the loudness to play at, or null for silence. */
+export const setSoundLevel = (current: typeof level): void => {
+  level = current;
 };
 
 interface Note {
@@ -28,7 +32,6 @@ function engine(): AudioContext {
   if (!context) {
     context = new AudioContext();
     output = context.createGain();
-    output.gain.value = 1.25;
     // Keeps loud presses from distorting small speakers.
     const compressor = context.createDynamicsCompressor();
     compressor.threshold.value = -16;
@@ -46,10 +49,12 @@ function engine(): AudioContext {
 }
 
 function play(notes: Note[], vibration?: number | number[], noise?: Noise): void {
-  if (!enabled()) return;
+  const loudness = level();
+  if (!loudness) return;
   if (vibration) navigator.vibrate?.(vibration);
   try {
     const ctx = engine();
+    output.gain.value = VOLUME[loudness];
     const start = ctx.currentTime + 0.002;
     const fade = (gain: number, t: number, length: number) => {
       const node = ctx.createGain();

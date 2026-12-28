@@ -15,6 +15,7 @@ export function emptyState(): AppState {
       tourSeen: false,
       checkUpdates: true,
       soundEnabled: true,
+      soundLevel: 'loud',
       salaryCycleDay: 1,
       monthlyBudget: 40000,
     },
@@ -24,6 +25,8 @@ export function emptyState(): AppState {
     bills: [],
     loans: [],
     goals: [],
+    impulses: [],
+    game: { xp: 0, day: '', goalDay: '', freezes: [], salaryCycle: '' },
     sip: { monthly: 5000, rate: 12, years: 10 },
     review: [],
     seen: [],
@@ -102,6 +105,7 @@ export function demoState(today: ISODate): AppState {
       tx('Dinner at Social', 2400, 'Food', addDays(today, -1), 'demo_cc', 'Card', {
         note: 'Split 4 ways',
         split: { recoverable: 1800, person: 'Rahul & 2 others' },
+        mood: 'worth',
       }),
       tx('Auto to Metro', 50, 'Cash', addDays(today, -1), 'demo_cash', 'Cash'),
       tx('Zomato Order Refund', 220, 'Food', addDays(today, -2), 'demo_hdfc', 'UPI', { type: 'refund' }),
@@ -178,7 +182,9 @@ export function demoState(today: ISODate): AppState {
       { id: 'demo_goal_1', name: 'Emergency Fund', target: 100000, saved: 42000, createdAt: 1 },
       { id: 'demo_goal_2', name: 'Ladakh Trip', target: 45000, saved: 18500, createdAt: 2 },
     ],
-    sip: { monthly: 10000, rate: 12, years: 10 },
+    impulses: [{ id: 'demo_impulse_1', name: 'Mechanical keyboard', amount: 4500, createdAt: Date.now() }],
+    game: { ...emptyState().game, xp: 120, day: today },
+    sip: { monthly: 5000, rate: 12, years: 10 },
   };
   const target: Record<string, number> = {
     demo_hdfc: 142850,

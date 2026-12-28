@@ -10,8 +10,9 @@ import { nativeBackend } from './store/native-backend';
 import { isNative, Native } from './store/native';
 import { Store, webBackend } from './store/store';
 import { afterRender, bindEvents, showPage } from './ui/actions';
-import { app, connect, drainSms, redraw, today, type Page } from './ui/app';
-import { bindTilt } from './ui/effects';
+import { app, commit, connect, drainSms, redraw, today, type Page } from './ui/app';
+import { closeDay } from './core/game';
+import { bindTilt, celebrate } from './ui/effects';
 import { html, setHtml, type Html } from './ui/html';
 import { icons } from './ui/icons';
 import { renderBanks } from './ui/pages/banks';
@@ -21,8 +22,8 @@ import { renderGullak } from './ui/pages/gullak';
 import { renderHome } from './ui/pages/home';
 import { renderOnboarding } from './ui/pages/onboarding';
 import { closeSheet, isSheetOpen } from './ui/sheet';
-import { clearOldExports } from './ui/sheets/settings';
-import { setSoundCheck } from './ui/sound';
+import { clearOldExports } from './ui/share';
+import { setSoundLevel } from './ui/sound';
 import { endTour, initTour, isTourOpen, offerTour } from './ui/tour';
 import { checkDaily } from './ui/updates';
 
@@ -90,10 +91,21 @@ async function start(): Promise<void> {
   app.state = await store.load();
   drawShell();
   connect(store, draw);
-  setSoundCheck(() => app.state.profile.soundEnabled && app.state.profile.theme === 'tactile');
+  setSoundLevel(() => {
+    const { soundEnabled, soundLevel, theme } = app.state.profile;
+    return soundEnabled && theme === 'tactile' ? soundLevel : null;
+  });
   bindEvents(root);
   initTour(showPage);
   redraw(true);
+
+  /** Settles yesterday's quests. Runs after waiting messages are added, as they can include spending. */
+  const settleQuests = () => {
+    if (!app.state.onboarded || isSheetOpen() || isTourOpen() || app.state.game.day === today()) return;
+    const earned = closeDay(app.state, today());
+    void commit(false);
+    if (earned) celebrate(`✓ +${earned} XP • Quests done`);
+  };
 
   let drawnOn = today();
   const refreshDay = () => {
@@ -102,9 +114,11 @@ async function start(): Promise<void> {
     redraw();
   };
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') refreshDay();
+    if (document.visibilityState !== 'visible') return;
+    refreshDay();
+    if (!isNative) settleQuests();
   });
-  if (!isNative) return;
+  if (!isNative) return settleQuests();
 
   await App.addListener('backButton', () => {
     if (isTourOpen()) endTour();
@@ -115,6 +129,7 @@ async function start(): Promise<void> {
   const sync = async () => {
     app.smsEnabled = (await Native.smsStatus()).enabled;
     await drainSms();
+    settleQuests();
   };
   await App.addListener('resume', () => {
     void sync();

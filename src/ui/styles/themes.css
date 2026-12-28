@@ -28,6 +28,7 @@
   --text-secondary: #8a9b90;
 
   --positive: #6ee794;
+  --money-in: var(--positive);
   --negative: #ff6b6b;
   --warning: #facc15;
   --info: #60a5fa;
@@ -68,6 +69,8 @@
 
   --text-primary: #f2f0ea;
   --text-secondary: #9a9ba6;
+  --positive: var(--accent);
+  --money-in: var(--text-primary);
 
   --font-display: 'Bricolage Grotesque Variable', 'Plus Jakarta Sans Variable', sans-serif;
 }
