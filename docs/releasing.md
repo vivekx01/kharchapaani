@@ -13,7 +13,7 @@ Run `scripts/create-signing-key.sh` yourself. It creates the signing key in your
 3. Commit as `chore: release 0.2.0`, push, and wait for CI to pass.
 4. Tag it: `git tag -a v0.2.0 -m "KharchaPaani 0.2.0" && git push origin v0.2.0`.
 
-The release workflow checks that the tag, version and changelog agree, then builds, signs and publishes the APK with its checksum. Versions below 1.0 are marked as pre-releases.
+The release workflow checks that the tag, version and changelog agree, then builds, signs and publishes the APK with its checksum. It also attaches a copy named `KharchaPaani.apk`, which the download button in the README always points to. Versions with a suffix, such as `0.2.0-beta.1`, are marked as pre-releases and the button skips them.
 
 ## Before 1.0
 

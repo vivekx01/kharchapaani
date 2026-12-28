@@ -50,6 +50,8 @@ jobs:
           (cd android && ./gradlew :app:testDebugUnitTest :app:assembleRelease)
           mkdir release
           cp android/app/build/outputs/apk/release/app-release.apk "release/KharchaPaani-$VERSION.apk"
+          # The same file under a fixed name, for the README's download button.
+          cp "release/KharchaPaani-$VERSION.apk" release/KharchaPaani.apk
       - run: scripts/check-apk.sh "release/KharchaPaani-$VERSION.apk"
       - run: cd release && sha256sum "KharchaPaani-$VERSION.apk" > "KharchaPaani-$VERSION.apk.sha256"
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
@@ -59,7 +61,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # Versions below 1.0 stay marked as pre-releases.
-          flags=(); [[ "$VERSION" == 0.* || "$VERSION" == *-* ]] && flags+=(--prerelease)
+          # Only versions such as 0.2.0-beta.1 are pre-releases. The download button skips those.
+          flags=(); [[ "$VERSION" == *-* ]] && flags+=(--prerelease)
           gh release create "$GITHUB_REF_NAME" release/* --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "KharchaPaani $VERSION" --notes-file "$RUNNER_TEMP/notes.md" "${flags[@]}"

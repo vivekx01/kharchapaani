@@ -11,7 +11,7 @@ Menu names vary a little between phone brands.
 
 ## Install
 
-1. On your phone, download the `.apk` file from [Releases](https://github.com/vivekx01/kharchapaani/releases). Only download it from there.
+1. On your phone, [download the latest APK](https://github.com/vivekx01/kharchapaani/releases/latest/download/KharchaPaani.apk). Only download it from this project's GitHub page.
 2. Open the file. If Android asks, allow your browser or file manager to install apps.
 3. Tap **Install**.
 
@@ -41,7 +41,7 @@ This way Play Protect can stay on.
 1. Install [Android platform tools](https://developer.android.com/tools/releases/platform-tools) on the computer.
 2. On the phone, open **Settings → About phone** and tap **Build number** seven times. Then turn on **USB debugging** in **Developer options**.
 3. Connect the phone by USB and allow the connection when asked.
-4. Run `adb install KharchaPaani-0.1.0.apk`, using the name of the file you downloaded.
+4. Run `adb install KharchaPaani.apk` in the folder with the downloaded file.
 5. Turn **USB debugging** off again.
 
 ## 2. SMS access is denied

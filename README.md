@@ -7,6 +7,8 @@
 [![CI](https://github.com/vivekx01/kharchapaani/actions/workflows/ci.yml/badge.svg)](https://github.com/vivekx01/kharchapaani/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/vivekx01/kharchapaani?include_prereleases&label=release)](https://github.com/vivekx01/kharchapaani/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-4EE87C)](LICENSE)
+
+  <p><a href="https://github.com/vivekx01/kharchapaani/releases/latest/download/KharchaPaani.apk"><img src="https://img.shields.io/badge/Download_latest_APK-4EE87C?style=for-the-badge&logo=android&logoColor=black" height="44" alt="Download the latest APK" /></a></p>
 </div>
 
 <p align="center">
@@ -44,7 +46,7 @@ Your data stays on your phone. There is no account, no analytics and no server. 
 
 You need Android 8.0 or newer.
 
-1. Download the `.apk` from [Releases](https://github.com/vivekx01/kharchapaani/releases).
+1. [Download the latest APK](https://github.com/vivekx01/kharchapaani/releases/latest/download/KharchaPaani.apk) on your phone. Older versions are in [Releases](https://github.com/vivekx01/kharchapaani/releases).
 2. Open it and allow your browser or file manager to install apps when asked.
 3. Optional: turn on **Settings → Bank SMS → Add transactions automatically**.
 
