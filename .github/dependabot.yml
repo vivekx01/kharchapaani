@@ -6,6 +6,10 @@ updates:
     groups:
       capacitor: { patterns: ['@capacitor/*'] }
       development: { dependency-type: development }
+    ignore:
+      # typescript-eslint does not support TypeScript 7 yet.
+      - dependency-name: typescript
+        versions: ['>=7']
   - package-ecosystem: gradle
     directory: /android
     schedule: { interval: monthly }
