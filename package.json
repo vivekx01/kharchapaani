@@ -34,7 +34,7 @@
     "@capacitor/core": "^9.2.1",
     "@capacitor/filesystem": "^9.0.0",
     "@capacitor/share": "^9.0.3",
-    "@fontsource-variable/bricolage-grotesque": "^6.0.1",
+    "@fontsource-variable/bricolage-grotesque": "^6.0.2",
     "@fontsource-variable/plus-jakarta-sans": "^6.0.1"
   },
   "devDependencies": {
